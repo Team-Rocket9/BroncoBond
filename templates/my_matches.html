@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Matches - CPP Connect{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="h2 text-primary mb-4">
+        <i class="fas fa-heart"></i> My Matches
+      </h1>
+    </div>
+  </div>
+
+  <div class="row">
+    {% if matches and matches|length > 0 %}
+      {% for m in matches %}
+      <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">
+                <i class="fas fa-user fa-2x"></i>
+              </div>
+              <div>
+                <h5 class="card-title mb-0">{{ m.other_user.username|default('Student') }}</h5>
+                <p class="text-muted mb-0">{{ (m.profile.major if m.profile and m.profile.major is defined else 'Major not specified') }}</p>
+              </div>
+            </div>
+
+            {% if m.profile and m.profile.bio is defined and m.profile.bio %}
+              <p class="text-muted">
+                {{ m.profile.bio[:120] }}{% if m.profile.bio|length > 120 %}...{% endif %}
+              </p>
+            {% endif %}
+
+            <div class="mb-2">
+              <h6 class="text-primary mb-1">Interests</h6>
+              {% if m.profile and m.profile.interests is defined and m.profile.interests %}
+                {% for i in m.profile.interests[:3] %}
+                  <span class="badge bg-secondary me-1">{{ i }}</span>
+                {% endfor %}
+                {% if m.profile.interests|length > 3 %}
+                  <span class="badge bg-light text-dark">+{{ m.profile.interests|length - 3 }} more</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">No interests listed</span>
+              {% endif %}
+            </div>
+
+            {% if m.profile and m.profile.fun_prompts is defined and m.profile.fun_prompts %}
+              <div class="mb-2">
+                <h6 class="text-primary mb-1">Fun Fact</h6>
+                <p class="small text-muted mb-0">
+                  {% if m.profile.fun_prompts.prompt1 %}
+                    {{ m.profile.fun_prompts.prompt1[:100] }}{% if m.profile.fun_prompts.prompt1|length > 100 %}...{% endif %}
+                  {% elif m.profile.fun_prompts.prompt2 %}
+                    {{ m.profile.fun_prompts.prompt2[:100] }}{% if m.profile.fun_prompts.prompt2|length > 100 %}...{% endif %}
+                  {% elif m.profile.fun_prompts.prompt3 %}
+                    {{ m.profile.fun_prompts.prompt3[:100] }}{% if m.profile.fun_prompts.prompt3|length > 100 %}...{% endif %}
+                  {% endif %}
+                </p>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="card-footer bg-transparent d-flex gap-2">
+            <a href="{{ url_for('chat', match_id=m.match_id) }}" class="btn btn-outline-primary w-100">
+              <i class="fas fa-comments"></i> Chat
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="text-center py-5">
+          <i class="fas fa-heart-broken fa-3x text-muted mb-3"></i>
+          <h4 class="text-muted">No matches yet</h4>
+          <p class="text-muted">Try connecting with more students on the Find Matches page.</p>
+          <a href="{{ url_for('find_matches') }}" class="btn btn-primary">
+            <i class="fas fa-search"></i> Find Matches
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

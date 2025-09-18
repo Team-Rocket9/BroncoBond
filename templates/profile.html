@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - CPP Connect{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h2 text-primary mb-4">
+                <i class="fas fa-user-edit"></i> Your Profile
+            </h1>
+            <p class="text-muted">Tell us about yourself to help us find the perfect matches for you.</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <!-- Basic Information -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-info-circle"></i> Basic Information
+                            </h5>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="major" class="form-label">Major *</label>
+                                    <select class="form-select" id="major" name="major" required>
+                                        <option value="">Select your major</option>
+                                        <option value="Computer Science" {{ 'selected' if profile and profile.major == 'Computer Science' else '' }}>Computer Science</option>
+                                        <option value="Computer Engineering" {{ 'selected' if profile and profile.major == 'Computer Engineering' else '' }}>Computer Engineering</option>
+                                        <option value="Business Administration" {{ 'selected' if profile and profile.major == 'Business Administration' else '' }}>Business Administration</option>
+                                        <option value="Mechanical Engineering" {{ 'selected' if profile and profile.major == 'Mechanical Engineering' else '' }}>Mechanical Engineering</option>
+                                        <option value="Electrical Engineering" {{ 'selected' if profile and profile.major == 'Electrical Engineering' else '' }}>Electrical Engineering</option>
+                                        <option value="Civil Engineering" {{ 'selected' if profile and profile.major == 'Civil Engineering' else '' }}>Civil Engineering</option>
+                                        <option value="Psychology" {{ 'selected' if profile and profile.major == 'Psychology' else '' }}>Psychology</option>
+                                        <option value="Biology" {{ 'selected' if profile and profile.major == 'Biology' else '' }}>Biology</option>
+                                        <option value="Chemistry" {{ 'selected' if profile and profile.major == 'Chemistry' else '' }}>Chemistry</option>
+                                        <option value="Mathematics" {{ 'selected' if profile and profile.major == 'Mathematics' else '' }}>Mathematics</option>
+                                        <option value="Liberal Studies" {{ 'selected' if profile and profile.major == 'Liberal Studies' else '' }}>Liberal Studies</option>
+                                        <option value="Other" {{ 'selected' if profile and profile.major == 'Other' else '' }}>Other</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="year" class="form-label">Academic Year *</label>
+                                    <select class="form-select" id="year" name="year" required>
+                                        <option value="">Select your year</option>
+                                        <option value="Freshman" {{ 'selected' if profile and profile.year == 'Freshman' else '' }}>Freshman</option>
+                                        <option value="Sophomore" {{ 'selected' if profile and profile.year == 'Sophomore' else '' }}>Sophomore</option>
+                                        <option value="Junior" {{ 'selected' if profile and profile.year == 'Junior' else '' }}>Junior</option>
+                                        <option value="Senior" {{ 'selected' if profile and profile.year == 'Senior' else '' }}>Senior</option>
+                                        <option value="Graduate Student" {{ 'selected' if profile and profile.year == 'Graduate Student' else '' }}>Graduate Student</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="cultural_background" class="form-label">Cultural Background</label>
+                                <input type="text" class="form-control" id="cultural_background" name="cultural_background" 
+                                       value="{{ profile.cultural_background if profile else '' }}" 
+                                       placeholder="e.g., Asian-American, International Student, etc.">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="bio" class="form-label">Bio *</label>
+                                <textarea class="form-control" id="bio" name="bio" rows="4" required 
+                                          placeholder="Tell us about yourself, your goals, and what you're looking for in friendships...">{{ profile.bio if profile else '' }}</textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Interests -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-heart"></i> Interests
+                            </h5>
+                            <p class="text-muted">Select all that apply to you</p>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% for interest in ['Technology', 'Sports', 'Music', 'Art', 'Gaming', 'Reading', 'Movies', 'Travel', 'Photography', 'Cooking', 'Fitness', 'Dancing'] %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="interests" value="{{ interest }}" id="interest_{{ loop.index }}"
+                                               {{ 'checked' if profile and interest in profile.interests else '' }}>
+                                        <label class="form-check-label" for="interest_{{ loop.index }}">
+                                            {{ interest }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {% for interest in ['Volunteering', 'Environmental', 'Politics', 'Fashion', 'Languages', 'Science', 'History', 'Philosophy', 'Business', 'Education', 'Healthcare', 'Engineering'] %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="interests" value="{{ interest }}" id="interest_{{ loop.index + 12 }}"
+                                               {{ 'checked' if profile and interest in profile.interests else '' }}>
+                                        <label class="form-check-label" for="interest_{{ loop.index + 12 }}">
+                                            {{ interest }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Hobbies -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-palette"></i> Hobbies
+                            </h5>
+                            <p class="text-muted">What do you like to do in your free time?</p>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% for hobby in ['Playing Instruments', 'Painting/Drawing', 'Writing', 'Hiking', 'Swimming', 'Basketball', 'Soccer', 'Tennis', 'Video Games', 'Board Games', 'Chess', 'Yoga'] %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="hobbies" value="{{ hobby }}" id="hobby_{{ loop.index }}"
+                                               {{ 'checked' if profile and hobby in profile.hobbies else '' }}>
+                                        <label class="form-check-label" for="hobby_{{ loop.index }}">
+                                            {{ hobby }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {% for hobby in ['Meditation', 'Gardening', 'Knitting/Crocheting', 'Collecting', 'DIY Projects', 'Learning Languages', 'Podcasting', 'Blogging', 'Streaming', 'Volunteering', 'Mentoring', 'Tutoring'] %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="hobbies" value="{{ hobby }}" id="hobby_{{ loop.index + 12 }}"
+                                               {{ 'checked' if profile and hobby in profile.hobbies else '' }}>
+                                        <label class="form-check-label" for="hobby_{{ loop.index + 12 }}">
+                                            {{ hobby }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Fun Prompts -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-lightbulb"></i> Fun Prompts
+                            </h5>
+                            <p class="text-muted">Answer these fun questions to help others get to know you better</p>
+                            
+                            <div class="mb-3">
+                                <label for="prompt1" class="form-label">What's your favorite way to spend a weekend?</label>
+                                <textarea class="form-control" id="prompt1" name="prompt1" rows="2" 
+                                          placeholder="e.g., Exploring new coffee shops, hiking local trails, or binge-watching Netflix...">{{ profile.fun_prompts.prompt1 if profile and profile.fun_prompts else '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="prompt2" class="form-label">If you could have dinner with anyone (living or dead), who would it be?</label>
+                                <textarea class="form-control" id="prompt2" name="prompt2" rows="2" 
+                                          placeholder="e.g., Elon Musk, my grandmother, or Albert Einstein...">{{ profile.fun_prompts.prompt2 if profile and profile.fun_prompts else '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="prompt3" class="form-label">What's something you're passionate about that others might not know?</label>
+                                <textarea class="form-control" id="prompt3" name="prompt3" rows="2" 
+                                          placeholder="e.g., I'm really into sustainable living and have been composting for 3 years...">{{ profile.fun_prompts.prompt3 if profile and profile.fun_prompts else '' }}</textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary me-md-2">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Profile
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tips Sidebar -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb"></i> Profile Tips
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Be authentic:</strong> Be yourself and let your personality shine through.
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Be specific:</strong> Instead of "I like music," say "I love indie rock and play guitar."
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Show your goals:</strong> Mention what you're working towards or passionate about.
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Be positive:</strong> Focus on what you enjoy and what you're looking forward to.
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Update regularly:</strong> Keep your profile fresh as you grow and change.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

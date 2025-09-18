@@ -1,0 +1,5 @@
+Flask==2.3.3
+Flask-Mail==0.9.1
+pymongo==4.5.0
+Werkzeug==2.3.7
+python-dotenv==1.0.0

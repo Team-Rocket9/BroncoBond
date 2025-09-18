@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Chat with {{ other_user.username }} - CPP Connect{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex align-items-center mb-4">
+                <a href="{{ url_for('my_matches') }}" class="btn btn-outline-secondary me-3">
+                    <i class="fas fa-arrow-left"></i> Back to Matches
+                </a>
+                <div class="d-flex align-items-center">
+                    <div class="avatar bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0">{{ other_user.username }}</h4>
+                        <p class="text-muted mb-0">{{ other_profile.major or 'Major not specified' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Chat Messages -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments"></i> Chat with {{ other_user.username }}
+                    </h5>
+                </div>
+                <div class="card-body p-0" style="height: 500px; overflow-y: auto;" id="chat-messages">
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="message p-3 {% if message.sender_id|string == session.user_id %}message-sent{% else %}message-received{% endif %}">
+                            <div class="d-flex {% if message.sender_id|string == session.user_id %}justify-content-end{% else %}justify-content-start{% endif %}">
+                                <div class="message-bubble {% if message.sender_id|string == session.user_id %}bg-primary text-white{% else %}bg-light{% endif %} p-3 rounded" style="max-width: 70%;">
+                                    <p class="mb-1">{{ message.message }}</p>
+                                    <small class="text-muted">
+                                        {{ message.timestamp.strftime('%I:%M %p') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">Start the conversation!</h5>
+                            <p class="text-muted">Send your first message to {{ other_user.username }}.</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Message Input -->
+                <div class="card-footer">
+                    <form id="message-form" class="d-flex">
+                        <input type="hidden" id="match-id" value="{{ match_id }}">
+                        <input type="text" class="form-control me-2" id="message-input" placeholder="Type your message..." required>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- User Profile Sidebar -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user"></i> {{ other_user.username }}'s Profile
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="avatar bg-success text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-user fa-2x"></i>
+                        </div>
+                        <h5>{{ other_user.username }}</h5>
+                        <p class="text-muted">{{ other_profile.major or 'Major not specified' }}</p>
+                    </div>
+                    
+                    {% if other_profile.bio %}
+                    <div class="mb-3">
+                        <h6 class="text-primary">Bio</h6>
+                        <p class="text-muted">{{ other_profile.bio }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if other_profile.interests %}
+                    <div class="mb-3">
+                        <h6 class="text-primary">Interests</h6>
+                        {% for interest in other_profile.interests %}
+                            <span class="badge bg-secondary me-1 mb-1">{{ interest }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if other_profile.hobbies %}
+                    <div class="mb-3">
+                        <h6 class="text-primary">Hobbies</h6>
+                        {% for hobby in other_profile.hobbies %}
+                            <span class="badge bg-info me-1 mb-1">{{ hobby }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if other_profile.fun_prompts %}
+                    <div class="mb-3">
+                        <h6 class="text-primary">Fun Prompts</h6>
+                        {% if other_profile.fun_prompts.prompt1 %}
+                        <div class="mb-2">
+                            <strong>Weekend Plans:</strong>
+                            <p class="small text-muted">{{ other_profile.fun_prompts.prompt1 }}</p>
+                        </div>
+                        {% endif %}
+                        {% if other_profile.fun_prompts.prompt2 %}
+                        <div class="mb-2">
+                            <strong>Dinner Guest:</strong>
+                            <p class="small text-muted">{{ other_profile.fun_prompts.prompt2 }}</p>
+                        </div>
+                        {% endif %}
+                        {% if other_profile.fun_prompts.prompt3 %}
+                        <div class="mb-2">
+                            <strong>Hidden Passion:</strong>
+                            <p class="small text-muted">{{ other_profile.fun_prompts.prompt3 }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById('message-input');
+    const chatMessages = document.getElementById('chat-messages');
+    const matchId = document.getElementById('match-id').value;
+    
+    // Auto-scroll to bottom of chat
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // Send message
+    messageForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const message = messageInput.value.trim();
+        if (!message) return;
+        
+        // Add message to UI immediately
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message p-3 message-sent';
+        messageDiv.innerHTML = `
+            <div class="d-flex justify-content-end">
+                <div class="message-bubble bg-primary text-white p-3 rounded" style="max-width: 70%;">
+                    <p class="mb-1">${message}</p>
+                    <small class="text-muted">Just now</small>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(messageDiv);
+        scrollToBottom();
+        
+        // Clear input
+        messageInput.value = '';
+        
+        // Send to server
+        fetch('/send_message', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                match_id: matchId,
+                message: message
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // Message sent successfully
+                console.log('Message sent');
+            } else {
+                console.error('Error sending message');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    });
+    
+    // Initial scroll to bottom
+    scrollToBottom();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Find Matches - CPP Connect{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="h2 text-primary mb-2">
+        <i class="fas fa-search"></i> Find Your Perfect Match
+      </h1>
+      <p class="text-muted mb-4">Discover potential friends based on your interests and preferences.</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0"><i class="fas fa-filter"></i> Filter Your Matches</h5>
+        </div>
+        <div class="card-body">
+          <form method="GET" class="row g-3">
+            <div class="col-md-4">
+              <label for="major" class="form-label">Major</label>
+              <select class="form-select" id="major" name="major">
+                {% set selected_major = request.args.get('major') %}
+                <option value="">Any Major</option>
+                {% for m in [
+                  'Computer Science','Computer Engineering','Business Administration',
+                  'Mechanical Engineering','Electrical Engineering','Civil Engineering',
+                  'Psychology','Biology','Chemistry','Mathematics','Liberal Studies','Other'
+                ] %}
+                  <option value="{{ m }}" {{ 'selected' if selected_major == m else '' }}>{{ m }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label for="interest" class="form-label">Interest</label>
+              <select class="form-select" id="interest" name="interest">
+                {% set selected_interest = request.args.get('interest') %}
+                <option value="">Any Interest</option>
+                {% for i in [
+                  'Technology','Sports','Music','Art','Gaming','Reading',
+                  'Movies','Travel','Photography','Cooking','Fitness','Dancing'
+                ] %}
+                  <option value="{{ i }}" {{ 'selected' if selected_interest == i else '' }}>{{ i }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label for="cultural" class="form-label">Cultural Background</label>
+              <input
+                type="text"
+                class="form-control"
+                id="cultural"
+                name="cultural"
+                value="{{ request.args.get('cultural','') }}"
+                placeholder="e.g., International Student, Asian-American"
+              >
+            </div>
+
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Apply Filters
+              </button>
+              <a href="{{ url_for('find_matches') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i> Clear Filters
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matches -->
+  <div class="row">
+    {% if matches and matches|length > 0 %}
+      {% for match in matches %}
+      <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">
+                <i class="fas fa-user fa-2x"></i>
+              </div>
+              <div>
+                <h5 class="card-title mb-0">{{ match.username|default('Student') }}</h5>
+                <p class="text-muted mb-0">{{ match.major|default('Major not specified') }}</p>
+              </div>
+            </div>
+
+            {% if match.bio %}
+              <p class="card-text text-muted mb-3">
+                {{ match.bio[:100] }}{% if match.bio|length > 100 %}...{% endif %}
+              </p>
+            {% endif %}
+
+            <div class="mb-3">
+              <h6 class="text-primary">Interests</h6>
+              {% if match.interests %}
+                {% for interest in match.interests[:3] %}
+                  <span class="badge bg-secondary me-1">{{ interest }}</span>
+                {% endfor %}
+                {% if match.interests|length > 3 %}
+                  <span class="badge bg-light text-dark">
+                    +{{ match.interests|length - 3 }} more
+                  </span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">No interests specified</span>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <h6 class="text-primary">Hobbies</h6>
+              {% if match.hobbies %}
+                {% for hobby in match.hobbies[:2] %}
+                  <span class="badge bg-info me-1">{{ hobby }}</span>
+                {% endfor %}
+                {% if match.hobbies|length > 2 %}
+                  <span class="badge bg-light text-dark">
+                    +{{ match.hobbies|length - 2 }} more
+                  </span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">No hobbies specified</span>
+              {% endif %}
+            </div>
+
+            {% if match.fun_prompts %}
+              <div class="mb-3">
+                <h6 class="text-primary">Fun Fact</h6>
+                <p class="small text-muted mb-0">
+                  {% if match.fun_prompts.prompt1 %}
+                    {{ match.fun_prompts.prompt1[:80] }}{% if match.fun_prompts.prompt1|length > 80 %}...{% endif %}
+                  {% elif match.fun_prompts.prompt2 %}
+                    {{ match.fun_prompts.prompt2[:80] }}{% if match.fun_prompts.prompt2|length > 80 %}...{% endif %}
+                  {% elif match.fun_prompts.prompt3 %}
+                    {{ match.fun_prompts.prompt3[:80] }}{% if match.fun_prompts.prompt3|length > 80 %}...{% endif %}
+                  {% endif %}
+                </p>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="card-footer bg-transparent">
+            <div class="d-grid">
+              <!-- This calls /match/<user_id> then redirects to /my_matches -->
+              <a href="{{ url_for('create_match', user_id=match.user_id) }}" class="btn btn-primary">
+                <i class="fas fa-heart"></i> Connect
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="text-center py-5">
+          <i class="fas fa-search fa-3x text-muted mb-3"></i>
+          <h4 class="text-muted">No matches found</h4>
+          <p class="text-muted">Try adjusting your filters or check back later for new potential friends.</p>
+          <a href="{{ url_for('find_matches') }}" class="btn btn-primary">
+            <i class="fas fa-refresh"></i> Refresh Search
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
