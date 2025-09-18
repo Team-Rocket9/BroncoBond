@@ -58,7 +58,7 @@ A friendship connection platform designed exclusively for Cal Poly Pomona studen
    ```
 
 7. **Access the application**
-   Open your browser and go to `http://localhost:5000`
+   Open your browser and go to `http://localhost:5001`
 
 ## Configuration
 
@@ -181,26 +181,6 @@ For email verification to work, you need to configure SMTP settings:
 - User profile sidebar in chat
 - Responsive design
 
-## Security Features
-
-- Password hashing with Werkzeug
-- CSRF protection
-- Input validation and sanitization
-- Email verification for account activation
-- CPP domain validation
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
 ## Support
 
 For support or questions, please contact the development team or create an issue in the repository.
@@ -214,7 +194,3 @@ For support or questions, please contact the development team or create an issue
 - Event planning integration
 - Study group formation
 - Campus event integration
-
----
-
-Made with ❤️ for Cal Poly Pomona students
