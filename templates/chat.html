@@ -142,11 +142,7 @@
   // --- helpers (and compatibility for server sending `username`) ---
   const getSender = (o) => o.user ?? o.username ?? o.sender ?? "";
   const getText   = (o) => o.msg  ?? o.body     ?? o.text   ?? "";
-  const getWhen   = (o) => {
-    const t = o.timestamp ?? o.ts ?? Date.now();
-    const d = typeof t === "number" && t < 2e12 ? new Date(t) : new Date(t);
-    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-  };
+
   const hideEmpty = () => { if (emptyState) emptyState.style.display = 'none'; };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -168,6 +164,36 @@
     }
   });
 
+  // Normalize any of: seconds, milliseconds, microseconds, or ISO string → ms
+  function toEpochMs(t) {
+    if (t == null) return Date.now();
+    if (typeof t === "string") {
+      // numeric string?
+      if (/^\d+$/.test(t)) t = Number(t);
+      else {
+        const parsed = Date.parse(t);
+        return isNaN(parsed) ? Date.now() : parsed;
+      }
+    }
+    if (typeof t === "number") {
+      if (t < 1e12) return t * 1000;           // seconds → ms
+      if (t > 1e14) return Math.floor(t / 1000); // microseconds → ms
+      return t;                                 // already ms
+    }
+    const parsed = Date.parse(String(t));
+    return isNaN(parsed) ? Date.now() : parsed;
+  }
+
+  const getWhen = (o) => {
+    const ms = toEpochMs(o.timestamp ?? o.ts ?? Date.now());
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    }).format(new Date(ms)); // uses user's local timezone
+  };
   function joinRoom() {
     if (currentRoom) {
       socket.emit("leave", { user: username, room: currentRoom });

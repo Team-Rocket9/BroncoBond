@@ -33,10 +33,8 @@ A friendship connection platform designed exclusively for Cal Poly Pomona studen
 4. **Set up environment variables**
    Create a `.env` file in the project root:
    ```env
-   SECRET_KEY=your-secret-key-here
-   MONGODB_URI=mongodb://localhost:27017/cpp_connect
-   MAIL_USERNAME=your-email@gmail.com
-   MAIL_PASSWORD=your-app-password
+   SECRET_KEY="dev-secret-key-change-in-production"
+   MONGO_URI=""
    ```
 
 5. **Set up MongoDB**
