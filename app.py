@@ -1,7 +1,7 @@
 import os
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 from dotenv import load_dotenv
@@ -129,12 +129,17 @@ def to_epoch_ms(value):
     if value is None:
         return None
     if isinstance(value, datetime):
+        # If tz-naive, assume it's UTC
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
         return int(value.timestamp() * 1000)
     try:
-        # already epoch ms or seconds as number-like
         n = int(value)
-        # Heuristic: if it's seconds (10 digits), convert to ms
-        return n * 1000 if n < 2_000_000_000_000 else n
+        if n < 1_000_000_000_000:  # seconds → ms
+            return n * 1000
+        if n > 100_000_000_000_000:  # microseconds → ms
+            return n // 1000
+        return n  # already ms
     except Exception:
         return None
 
@@ -173,7 +178,7 @@ def signup():
             return render_view('signup.html')
 
         token   = secrets.token_urlsafe(32)
-        expires = datetime.utcnow() + timedelta(hours=24)
+        expires = datetime.now(timezone.utc) + timedelta(hours=24)
 
         try:
             user_id = users.insert_one({
@@ -183,7 +188,7 @@ def signup():
                 'verified': False,
                 'verification_token': token,
                 'verification_expires_at': expires,
-                'created_at': datetime.utcnow()
+                'created_at': datetime.now(timezone.utc)
             }).inserted_id
         except Exception as e:
             print("[SIGNUP] insert error:", repr(e))
@@ -203,13 +208,17 @@ def verify_email(token):
         flash("Invalid verification token.", "error")
         return redirect(url_for("login"))
 
-    if user.get("verification_expires_at") and datetime.utcnow() > user["verification_expires_at"]:
-        flash("Verification link has expired. Please sign up again or request a new link.", "error")
-        return redirect(url_for("login"))
+    expires_at = user.get("verification_expires_at")
+    if expires_at:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > expires_at:
+            flash("Verification link has expired. Please sign up again or request a new link.", "error")
+            return redirect(url_for("login"))
 
     users.update_one(
         {"_id": user["_id"]},
-        {"$set": {"verified": True, "verified_at": datetime.utcnow()},
+        {"$set": {"verified": True, "verified_at": datetime.now(timezone.utc)},
          "$unset": {"verification_token": "", "verification_expires_at": ""}}
     )
     flash("Email verified! You can now log in.", "success")
@@ -264,7 +273,7 @@ def profile():
                 "prompt2": request.form.get("prompt2", "").strip(),
                 "prompt3": request.form.get("prompt3", "").strip(),
             },
-            "updated_at": datetime.utcnow(),
+            "updated_at": datetime.now(timezone.utc),
         }
         profiles.update_one({"user_id": user_id}, {"$set": profile_data}, upsert=True)
         flash("Profile updated successfully!", "success")
@@ -335,7 +344,7 @@ def create_match(user_id):
         matches.insert_one({
             "user1": current_user_id,
             "user2": target_user_id,
-            "created_at": datetime.utcnow(),
+            "created_at": datetime.now(timezone.utc),
             "status": "active",
         })
         flash("Match created! You can now start chatting.", "success")
@@ -389,15 +398,20 @@ def chat(match_id):
         other_user = users.find_one({"_id": other_user_id}, {"username": 1, "email": 1})
         other_profile = profiles.find_one({"user_id": other_user_id}) or {}
 
-        # (Socket.IO will load recent history on join; this is optional)
-        recent_messages = list(messages.find({"room": match_id}).sort("timestamp", 1).limit(50))
+        recent_messages = list(messages.find({"room": match_id}).sort("timestamp", 1).limit(30))
+
+        recent_view = [{
+            "user": m.get("user", ""),
+            "msg": m.get("msg", ""),
+            "timestamp": to_epoch_ms(m.get("timestamp"))
+        } for m in recent_messages]
 
         return render_template(
             "chat.html",
             match_id=match_id,
             other_user=other_user or {"username": "Unknown User"},
             other_profile=other_profile,
-            messages=recent_messages
+            messages=recent_view
         )
     except Exception as e:
         print(f"[CHAT ERROR] {e}")
@@ -473,7 +487,7 @@ def handle_chat_message(data):
             return
 
         # Persist; keep datetime in DB for nice sorting/indexing
-        now_dt = datetime.utcnow()
+        now_dt = datetime.now(timezone.utc)
         messages.insert_one({
             "user": user, 
             "room": room,
@@ -497,5 +511,5 @@ if __name__ == "__main__":
     print(f"[Flask] Starting with DB: {db.name}")
     socketio.run(app, debug=True, 
     host="0.0.0.0", 
-    port=int(os.getenv("PORT", "5001"))
+    port=5001
     )
