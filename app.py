@@ -150,6 +150,37 @@ def get_user_from_data(data):
     except Exception:
         return data.get("user") or data.get("username") or ""
 
+def validate_password_requirements(password):
+    """Validate password meets new requirements:
+    - At least one uppercase letter
+    - At least one special character
+    - At least one lowercase letter
+    - At least one number
+    """
+    if not password:
+        return False, "Password is required"
+    
+    requirements = {
+        'uppercase': bool(re.search(r'[A-Z]', password)),
+        'special': bool(re.search(r'[^A-Za-z0-9]', password)),
+        'lowercase': bool(re.search(r'[a-z]', password)),  # Keep as 'lowercase' for server validation
+        'numbers': bool(re.search(r'[0-9]', password))
+    }
+    
+    missing = [req for req, met in requirements.items() if not met]
+    
+    if missing:
+        error_messages = {
+            'uppercase': 'At least one uppercase letter',
+            'special': 'At least one special character',
+            'lowercase': 'At least one lowercase letter',
+            'numbers': 'At least one number'
+        }
+        missing_desc = ', '.join(error_messages[req] for req in missing)
+        return False, f"Password must contain: {missing_desc}"
+    
+    return True, "Password is valid"
+
 # ---------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------
@@ -167,6 +198,12 @@ def signup():
         # CPP email check
         if not re.search(r'@cpp\.edu$', email, flags=re.IGNORECASE):
             flash('Please use your CPP email address to register.', 'error')
+            return render_view('signup.html')
+
+        # Password validation
+        is_valid_password, password_error = validate_password_requirements(password)
+        if not is_valid_password:
+            flash(password_error, 'error')
             return render_view('signup.html')
 
         # uniqueness
