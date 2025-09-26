@@ -1,4 +1,4 @@
-# CPP Connect
+# BroncoBond
 
 A friendship connection platform designed exclusively for Cal Poly Pomona students. Connect with fellow Broncos, make new friends, and build meaningful relationships in our vibrant campus community.
 
@@ -16,7 +16,7 @@ A friendship connection platform designed exclusively for Cal Poly Pomona studen
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd cpp-connect
+   cd broncoBond
    ```
 
 2. **Create a virtual environment**

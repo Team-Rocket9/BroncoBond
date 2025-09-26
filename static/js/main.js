@@ -1,4 +1,4 @@
-// CPP Connect Main JavaScript
+// BroncoBond Main JavaScript
 document.addEventListener('DOMContentLoaded', function() {
   // Tooltips
   var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
