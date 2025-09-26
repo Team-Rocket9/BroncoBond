@@ -26,12 +26,30 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  // Password strength
+  // Password validation
   const passwordInput = document.getElementById('password');
   if (passwordInput) {
     passwordInput.addEventListener('input', function() {
-      const strength = calculatePasswordStrength(this.value);
-      updatePasswordStrengthIndicator(strength);
+      validatePassword(this.value);
+    });
+  }
+
+  // Password visibility toggle
+  const togglePasswordBtn = document.getElementById('togglePassword');
+  if (togglePasswordBtn) {
+    togglePasswordBtn.addEventListener('click', function() {
+      const passwordField = document.getElementById('password');
+      const icon = document.getElementById('togglePasswordIcon');
+      
+      if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        passwordField.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
     });
   }
 
@@ -90,24 +108,37 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // (helpers unchanged below)
-function calculatePasswordStrength(pw) {
-  let s = 0;
-  if (pw.length >= 8) s++;
-  if (pw.length >= 12) s++;
-  if (/[a-z]/.test(pw)) s++;
-  if (/[A-Z]/.test(pw)) s++;
-  if (/[0-9]/.test(pw)) s++;
-  if (/[^A-Za-z0-9]/.test(pw)) s++;
-  return s;
+function validatePassword(pw) {
+  const requirements = {
+    uppercase: /[A-Z]/.test(pw),
+    special: /[^A-Za-z0-9]/.test(pw),
+    letters: /[a-z]/.test(pw),  // Changed from 'lowercase' to 'letters' to match HTML ID
+    numbers: /[0-9]/.test(pw)
+  };
+
+  // Update requirement indicators
+  Object.keys(requirements).forEach(req => {
+    const element = document.getElementById(`req-${req}`);
+    if (element) {
+      if (requirements[req]) {
+        element.classList.remove('text-danger');
+        element.classList.add('text-success');
+        // Add checkmark icon
+        if (!element.querySelector('.fa-check')) {
+          element.innerHTML = element.innerHTML.replace(/^/, '<i class="fas fa-check me-1"></i>');
+        }
+      } else {
+        element.classList.remove('text-success');
+        element.classList.add('text-danger');
+        // Remove checkmark icon
+        element.innerHTML = element.innerHTML.replace(/<i class="fas fa-check me-1"><\/i>\s*/, '');
+      }
+    }
+  });
+
+  return requirements;
 }
-function updatePasswordStrengthIndicator(s) {
-  const el = document.getElementById('password-strength');
-  if (!el) return;
-  const labels = ['Very Weak','Weak','Fair','Good','Strong','Very Strong'];
-  const colors = ['danger','danger','warning','info','success','success'];
-  el.textContent = labels[s] || 'Very Weak';
-  el.className = `text-${colors[s] || 'danger'}`;
-}
+
 function showFieldError(field, msg) {
   clearFieldError(field);
   const err = document.createElement('div');
