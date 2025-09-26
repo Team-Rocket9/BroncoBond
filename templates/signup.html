@@ -48,9 +48,18 @@
                                 </span>
                                 <input type="password" class="form-control" id="password" name="password" 
                                        placeholder="Create a strong password" required>
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="fas fa-eye" id="togglePasswordIcon"></i>
+                                </button>
                             </div>
                             <div class="form-text">
-                                <i class="fas fa-shield-alt"></i> Use at least 8 characters with letters and numbers
+                                <i class="fas fa-shield-alt"></i> Must contain:
+                                <ul class="mb-0 mt-1 small">
+                                    <li id="req-uppercase" class="text-danger">At least one uppercase letter</li>
+                                    <li id="req-special" class="text-danger">At least one special character</li>
+                                    <li id="req-letters" class="text-danger">At least one lowercase letter</li>
+                                    <li id="req-numbers" class="text-danger">At least one number</li>
+                                </ul>
                             </div>
                         </div>
                         
