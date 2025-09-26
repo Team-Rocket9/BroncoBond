@@ -114,7 +114,7 @@ def send_verification_email(email, username, token):
         return
     try:
         msg = Message(
-            "Verify your CPP Connect account",
+            "Verify your BroncoBond account",
             sender=app.config["MAIL_USERNAME"],
             recipients=[email]
         )
