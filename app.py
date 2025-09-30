@@ -49,11 +49,12 @@ app.config["MAIL_SUPPRESS_SEND"] = env_bool("MAIL_SUPPRESS_SEND", False)
 presence = {}
 mail = Mail(app)
 socketio = SocketIO(app, cors_allowed_origins="*")
+print("async_mode:", socketio.async_mode) 
 
 # ---------------------------------------------------------------------
 # Database (MongoDB)
 # ---------------------------------------------------------------------
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/cpp_connect")
+MONGO_URI = os.getenv("MONGO_URI")
 client = MongoClient(
     MONGO_URI,
     serverSelectionTimeoutMS=5000,
@@ -69,7 +70,7 @@ except Exception as e:
     print(f"[MongoDB] Connection issue: {e}")
 
 
-db = client.get_default_database()
+db = client["broncoBondDB"]
 
 users    = db.users
 profiles = db.profiles
