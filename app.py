@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 from flask import Flask
 from flask_mail import Mail
 from flask_socketio import SocketIO
-import helpers
 import database
+import routes
 
 # ---------------------------------------------------------------------
 # Load environment
@@ -47,10 +47,6 @@ users = database.users
 profiles = database.profiles
 messages = database.messages
 matches = database.matches
-
-# Import routes and chat handlers
-import routes
-import chat
 
 # Register routes
 routes.register_routes(app)

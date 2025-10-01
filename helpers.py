@@ -1,12 +1,12 @@
-# ---------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------
 from datetime import datetime, timezone
 import re
 from flask import render_template, render_template_string, redirect, url_for, session
 from flask_mail import Message
 from jinja2 import TemplateNotFound
 
+# ---------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------
 def render_view(template_name, **ctx):
     """Render template, or a minimal fallback if missing."""
     try:
