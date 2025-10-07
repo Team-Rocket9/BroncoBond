@@ -2,7 +2,7 @@
 # Database Configuration
 # ---------------------------------------------------------------------
 import os
-from pymongo import MongoClient, ASCENDING
+from pymongo import MongoClient, ReturnDocument
 
 # Load environment
 from dotenv import load_dotenv
@@ -31,10 +31,28 @@ db = client["broncoBondDB"]
 users    = db.users
 profiles = db.profiles
 messages = db.messages
-matches  = db.matches
+matches_pairs  = db.matches_pairs
+
 
 # Indexes (idempotent)
-users.create_index([("email", ASCENDING)],    unique=True)
-users.create_index([("username", ASCENDING)], unique=True)
-profiles.create_index([("user_id", ASCENDING)], unique=True)
-matches.create_index([("user1", ASCENDING), ("user2", ASCENDING)], unique=True)
+users.create_index([("email", 1)], unique=True)
+users.create_index([("username", 1)])
+profiles.create_index([("user_id", 1)], unique=True)
+matches_pairs.create_index([("user1", 1), ("user2", 1)], unique=True)
+matches_pairs.create_index([("week_id", 1)], unique=True)
+
+def get_next_counter(name, num_users):
+    """increaments and returns a persistent counter value"""
+    result = db.counters.find_one_and_update(
+        {"_id": name},
+        {"$inc": {"value": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER
+    )
+
+    current_value = result["value"]
+    if current_value >= num_users:
+        db.counters.update_one({"_id": name}, {"$set": {"value": 0}})
+        current_value=0
+
+    return current_value

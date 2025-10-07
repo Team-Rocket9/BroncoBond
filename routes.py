@@ -3,13 +3,14 @@ from flask import (
     url_for, flash, session
 )
 from jinja2 import TemplateNotFound
+import helpers
+import re
+import secrets
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from werkzeug.security import generate_password_hash, check_password_hash
 
-import helpers
-import re
-import secrets
+# Import database
 import database
 
 # ---------------------------------------------------------------------
@@ -286,3 +287,4 @@ def register_routes(app):
             print(f"[CHAT ERROR] {e}")
             flash("Invalid match ID.", "error")
             return redirect(url_for("my_matches"))
+
