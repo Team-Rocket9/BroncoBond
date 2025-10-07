@@ -40,13 +40,12 @@ app.config["MAIL_SUPPRESS_SEND"] = env_bool("MAIL_SUPPRESS_SEND", False)
 presence = {}
 mail = Mail(app)
 socketio = SocketIO(app, cors_allowed_origins="*")
-print("async_mode:", socketio.async_mode) 
 
 # Import database collections
 users = database.users
 profiles = database.profiles
 messages = database.messages
-matches = database.matches
+matches_pairs = database.matches_pairs
 
 # Register routes
 routes.register_routes(app)

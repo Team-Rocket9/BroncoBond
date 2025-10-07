@@ -67,6 +67,7 @@ def to_epoch_ms(value):
     except Exception:
         return None
 
+#needs to be updated
 def get_user_from_data(data):
     """Accept both 'user' (preferred) and legacy 'username'."""
     try:
