@@ -1,7 +1,6 @@
 import database
 import random
 from datetime import datetime
-from bson import ObjectId
 
 def get_users():
     """Get all users from the database"""
@@ -54,7 +53,7 @@ def generate_matches_pairs(week_date=None):
             user2_id = unmatched_users[j]
 
         if not has_been_matched_before(user1_id, user2_id):
-            matched_pairs.append(user1_id, user2_id)
+            matched_pairs.append((user1_id, user2_id))
             used_users.add(user1_id)
             used_users.add(user2_id)
             break
@@ -65,14 +64,14 @@ def generate_matches_pairs(week_date=None):
         matched_pairs.append((remaining_users[i], remaining_users[i+1]))
 
     #handle odd case
-    if remaining_users % 2 != 0:
+    if len(remaining_users) % 2 != 0:
         counter = database.get_next_counter("match_counter", len(users))
         other_matching_user = database.users.find().skip(counter).limit(1)[0]
         other_matching_user_id = other_matching_user['_id']
 
         left_user_id = remaining_users[len(remaining_users)-1]
 
-        matched_pairs.append(other_matching_user_id, left_user_id)
+        matched_pairs.append((other_matching_user_id, left_user_id))
     
     match_doc = []
     for user1_id, user2_id in matched_pairs:
