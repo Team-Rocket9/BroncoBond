@@ -5,6 +5,8 @@ from flask_mail import Mail
 from flask_socketio import SocketIO
 import database
 import routes
+from apscheduler.schedulers.background import BackgroundScheduler
+from matching import generate_matches_pairs
 
 # ---------------------------------------------------------------------
 # Load environment
@@ -16,6 +18,22 @@ def env_bool(name, default=False):
     if val is None:
         return default
     return str(val).strip().lower() in ("1", "true", "yes", "on")
+
+#------------------------------------------------------------------------------
+# Background Scheduler
+#------------------------------------------------------------------------------
+def start_scheduler(app):
+    scheduler = BackgroundScheduler(timezone="America/Los_Angeles")
+
+    if not scheduler.get_job("weekly_pair_matches"):
+        scheduler.add_job(generate_matches_pairs, "cron", day_of_week="fri", hour=0, minute=0, id="weekly_pair_matches")
+
+    scheduler.start()
+    app._scheduler_started = True
+    app._scheduler = scheduler
+    print("Schduler started-matching pairs every Friday at 12:00 AM PT")
+
+    app.teardown_appcontext(lambda exc: scheduler.shitdown(wiat=False))
 
 # ---------------------------------------------------------------------
 # App + Config
@@ -49,13 +67,11 @@ matches_pairs = database.matches_pairs
 
 # Register routes
 routes.register_routes(app)
+start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
     print(f"[Flask] Starting with DB: {database.db.name}")
-    socketio.run(app, debug=True, 
-    host="0.0.0.0", 
-    port=5001
-    )
+    socketio.run(app, debug=True, host="0.0.0.0", port=5001, use_reloader=False)

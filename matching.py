@@ -1,6 +1,6 @@
 import database
 import random
-from datetime import datetime
+from datetime import datetime, timezone
 
 def get_users():
     """Get all users from the database"""
@@ -8,7 +8,7 @@ def get_users():
 
 def get_week_id(date=None):
     if date is None:
-        date = datetime.utcnow()
+        date = datetime.now(timezone.utc)
     return f"{date.year}-W{date.isocalendar()[1]:02d}"
 
 def has_been_matched_before(user1_id, user2_id):
@@ -80,7 +80,7 @@ def generate_matches_pairs(week_date=None):
             'week_id': week_id,
             'user1_id': id1,
             'user2_id': id2,
-            'created_at': datetime.utcnow()
+            'created_at': datetime.now(timezone.utc)
         })
 
     if match_doc:

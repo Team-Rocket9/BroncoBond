@@ -71,9 +71,11 @@ def to_epoch_ms(value):
 def get_user_from_data(data):
     """Accept both 'user' (preferred) and legacy 'username'."""
     try:
-        return (data.get("user") or data.get("username") or "").strip()
+        user_value = data.get("user") or data.get("username") or ""
+        return str(user_value).strip()
     except Exception:
-        return data.get("user") or data.get("username") or ""
+        user_value = data.get("user") or data.get("username") or ""
+        return str(user_value) if user_value is not None else ""
 
 def validate_password_requirements(password):
     """Validate password meets new requirements:
