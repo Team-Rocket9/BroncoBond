@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   updateProfileCompletionProgress();
+  initializeWeeklyMatchingFeatures();
 });
 
 // (helpers unchanged below)
@@ -112,7 +113,7 @@ function validatePassword(pw) {
   const requirements = {
     uppercase: /[A-Z]/.test(pw),
     special: /[^A-Za-z0-9]/.test(pw),
-    letters: /[a-z]/.test(pw),  // Changed from 'lowercase' to 'letters' to match HTML ID
+    lowercase: /[a-z]/.test(pw),
     numbers: /[0-9]/.test(pw)
   };
 
@@ -194,4 +195,71 @@ function initializeChat() {
 }
 if (window.location.pathname.includes('/chat/')) {
   initializeChat();
+}
+
+// Weekly Matching Features
+function initializeWeeklyMatchingFeatures() {
+  // Add calendar pulse animation to weekly matching icons
+  const weeklyIcons = document.querySelectorAll('.fa-calendar-week');
+  weeklyIcons.forEach(icon => {
+    icon.classList.add('calendar-pulse');
+  });
+
+  // Add match type indicators to match cards
+  addMatchTypeIndicators();
+  
+  // Add next matching countdown if on dashboard
+  if (window.location.pathname.includes('/dashboard')) {
+    addNextMatchingCountdown();
+  }
+}
+
+function addMatchTypeIndicators() {
+  // Add weekly match indicators to all match cards
+  const matchCards = document.querySelectorAll('.card');
+  matchCards.forEach(card => {
+    if (card.querySelector('.btn[href*="chat/"]')) {
+      // This is a match card
+      const indicator = document.createElement('span');
+      indicator.className = 'match-type-indicator match-type-weekly';
+      indicator.textContent = 'Weekly';
+      card.style.position = 'relative';
+      card.appendChild(indicator);
+    }
+  });
+}
+
+function addNextMatchingCountdown() {
+  // Calculate next Friday at midnight
+  const now = new Date();
+  const nextFriday = new Date(now);
+  
+  // Find next Friday
+  const daysUntilFriday = (5 - now.getDay() + 7) % 7;
+  if (daysUntilFriday === 0 && now.getHours() >= 0) {
+    // If it's Friday and past midnight, get next Friday
+    nextFriday.setDate(now.getDate() + 7);
+  } else {
+    nextFriday.setDate(now.getDate() + daysUntilFriday);
+  }
+  
+  nextFriday.setHours(0, 0, 0, 0);
+  
+  // Add countdown display
+  const countdownElement = document.createElement('div');
+  countdownElement.className = 'alert alert-info mt-3';
+  countdownElement.innerHTML = `
+    <h6 class="alert-heading">
+      <i class="fas fa-calendar-week"></i> Next Weekly Matching
+    </h6>
+    <p class="mb-0">
+      New matches will be created on <strong>${nextFriday.toLocaleDateString()}</strong> at midnight.
+    </p>
+  `;
+  
+  // Insert after the quick actions section
+  const quickActions = document.querySelector('.row.g-4.mb-5');
+  if (quickActions) {
+    quickActions.parentNode.insertBefore(countdownElement, quickActions.nextSibling);
+  }
 }

@@ -151,88 +151,25 @@ def register_routes(app):
         profile_doc = database.profiles.find_one({"user_id": user_id})
         return helpers.render_view("profile.html", profile=profile_doc)
 
-    @app.route("/find_matches")
-    @helpers.login_required
-    def find_matches():
-        user_id = ObjectId(session["user_id"])
-        user_profile = database.profiles.find_one({"user_id": user_id})
-        if not user_profile:
-            flash("Please complete your profile first.", "warning")
-            return redirect(url_for("profile"))
-
-        major_filter    = request.args.get("major", "").strip()
-        interest_filter = request.args.get("interest", "").strip()
-        cultural_filter = request.args.get("cultural", "").strip()
-
-        query = {"user_id": {"$ne": user_id}}
-        if major_filter:
-            query["major"] = {"$regex": f"^{re.escape(major_filter)}$", "$options": "i"}
-        if interest_filter:
-            query["interests"] = {"$elemMatch": {"$regex": re.escape(interest_filter), "$options": "i"}}
-        if cultural_filter:
-            query["cultural_background"] = {"$regex": re.escape(cultural_filter), "$options": "i"}
-
-        candidate_profiles = list(database.profiles.find(query).limit(30))
-        matches_out = []
-        for p in candidate_profiles:
-            u = database.users.find_one({"_id": p["user_id"]}, {"username": 1})
-            if not u:
-                continue
-            matches_out.append({
-                "user_id": str(p["user_id"]),
-                "username": u.get("username", "Student"),
-                "major": p.get("major"),
-                "interests": p.get("interests", []),
-                "hobbies": p.get("hobbies", []),
-                "fun_prompts": p.get("fun_prompts", {}),
-                "bio": p.get("bio", ""),
-                "cultural_background": p.get("cultural_background", ""),
-            })
-
-        import random
-        random.shuffle(matches_out)
-        matches_out = matches_out[:12]
-        return helpers.render_view("find_matches.html", matches=matches_out)
 
     @app.route("/match/<user_id>")
     @helpers.login_required
     def create_match(user_id):
-        current_user_id = ObjectId(session["user_id"])
-        try:
-            target_user_id = ObjectId(user_id)
-        except Exception:
-            flash("Invalid user ID.", "error")
-            return redirect(url_for("find_matches"))
-
-        existing = database.matches.find_one({
-            "$or": [
-                {"user1": current_user_id, "user2": target_user_id},
-                {"user1": target_user_id, "user2": current_user_id},
-            ]
-        })
-        if not existing:
-            database.matches.insert_one({
-                "user1": current_user_id,
-                "user2": target_user_id,
-                "created_at": datetime.now(timezone.utc),
-                "status": "active",
-            })
-            flash("Match created! You can now start chatting.", "success")
-        else:
-            flash("You are already matched with this user.", "info")
-        return redirect(url_for("my_matches"))
+        # Manual matching is disabled - redirect to dashboard
+        flash("Manual matching is not available. Please wait for weekly automatic matches.", "info")
+        return redirect(url_for("dashboard"))
 
     @app.route("/my_matches")
     @helpers.login_required
     def my_matches():
         user_id = ObjectId(session["user_id"])
-        user_matches = list(database.matches.find({
-            "$or": [{"user1": user_id}, {"user2": user_id}]
+        user_matches = list(database.matches_pairs.find({
+            "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
         }))
 
         details = []
         for m in user_matches:
-            other_id = m["user2"] if m["user1"] == user_id else m["user1"]
+            other_id = m["user2_id"] if m["user1_id"] == user_id else m["user1_id"]
             other_user = database.users.find_one({"_id": other_id}, {"username": 1, "email": 1})
             other_profile = database.profiles.find_one({"user_id": other_id}) or {}
             details.append({
@@ -256,15 +193,15 @@ def register_routes(app):
     def chat(match_id):
         user_id = ObjectId(session["user_id"])
         try:
-            match = database.matches.find_one({"_id": ObjectId(match_id)})
+            match = database.matches_pairs.find_one({"_id": ObjectId(match_id)})
             if not match:
                 flash("Match not found.", "error")
                 return redirect(url_for("my_matches"))
-            if match["user1"] != user_id and match["user2"] != user_id:
+            if match["user1_id"] != user_id and match["user2_id"] != user_id:
                 flash("You don't have access to this chat.", "error")
                 return redirect(url_for("my_matches"))
 
-            other_user_id = match["user2"] if match["user1"] == user_id else match["user1"]
+            other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
             other_user = database.users.find_one({"_id": other_user_id}, {"username": 1, "email": 1})
             other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
 

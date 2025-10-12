@@ -6,7 +6,9 @@ from flask_socketio import SocketIO
 import database
 import routes
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.schedulers.base import STATE_RUNNING
 from matching import generate_matches_pairs
+import atexit
 
 # ---------------------------------------------------------------------
 # Load environment
@@ -22,18 +24,39 @@ def env_bool(name, default=False):
 #------------------------------------------------------------------------------
 # Background Scheduler
 #------------------------------------------------------------------------------
-def start_scheduler(app):
+def start_scheduler(app: Flask):
+    # avoid double-starts
+    if getattr(app, "_scheduler_started", False):
+        return
+
     scheduler = BackgroundScheduler(timezone="America/Los_Angeles")
 
+    # idempotent job registration
     if not scheduler.get_job("weekly_pair_matches"):
-        scheduler.add_job(generate_matches_pairs, "cron", day_of_week="fri", hour=0, minute=0, id="weekly_pair_matches")
+        scheduler.add_job(
+            generate_matches_pairs,
+            "cron",
+            day_of_week="fri",
+            hour=0,
+            minute=0,
+            id="weekly_pair_matches",
+            replace_existing=True,
+        )
 
     scheduler.start()
     app._scheduler_started = True
     app._scheduler = scheduler
-    print("Schduler started-matching pairs every Friday at 12:00 AM PT")
+    print("Scheduler started — matching pairs every Friday at 12:00 AM PT")
 
-    app.teardown_appcontext(lambda exc: scheduler.shitdown(wiat=False))
+    # shutdown ONCE when process exits
+    def _shutdown():
+        try:
+            if scheduler.state == STATE_RUNNING:
+                scheduler.shutdown(wait=False)
+        except Exception:
+            pass
+
+    atexit.register(_shutdown)
 
 # ---------------------------------------------------------------------
 # App + Config
@@ -67,11 +90,18 @@ matches_pairs = database.matches_pairs
 
 # Register routes
 routes.register_routes(app)
-start_scheduler(app)
+
+#start scheduler
+#--------------------------------
+#activate it later
+#--------------------------------
+
+#start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
     print(f"[Flask] Starting with DB: {database.db.name}")
+    # use_reloader=False avoids a second process that could re-start the scheduler
     socketio.run(app, debug=True, host="0.0.0.0", port=5001, use_reloader=False)

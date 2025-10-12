@@ -5,9 +5,25 @@
 <div class="container py-4">
   <div class="row">
     <div class="col-12">
-      <h1 class="h2 text-primary mb-4">
+      <h1 class="h2 text-cpp-green mb-4">
         <i class="fas fa-heart"></i> My Matches
       </h1>
+      <p class="text-muted mb-4">Your connections from our weekly matching system.</p>
+    </div>
+  </div>
+
+  <!-- Weekly Matching Info -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="alert alert-success" role="alert">
+        <h6 class="alert-heading">
+          <i class="fas fa-calendar-week"></i> Weekly Matches
+        </h6>
+        <p class="mb-0">
+          New matches are automatically created every Friday at midnight. 
+          Check back weekly to see your new potential friends!
+        </p>
+      </div>
     </div>
   </div>
 
@@ -18,7 +34,7 @@
         <div class="card h-100 shadow-sm">
           <div class="card-body">
             <div class="d-flex align-items-center mb-3">
-              <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">
+              <div class="avatar bg-cpp-green text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">
                 <i class="fas fa-user fa-2x"></i>
               </div>
               <div>
@@ -34,7 +50,7 @@
             {% endif %}
 
             <div class="mb-2">
-              <h6 class="text-primary mb-1">Interests</h6>
+              <h6 class="text-cpp-green mb-1">Interests</h6>
               {% if m.profile and m.profile.interests is defined and m.profile.interests %}
                 {% for i in m.profile.interests[:3] %}
                   <span class="badge bg-secondary me-1">{{ i }}</span>
@@ -49,7 +65,7 @@
 
             {% if m.profile and m.profile.fun_prompts is defined and m.profile.fun_prompts %}
               <div class="mb-2">
-                <h6 class="text-primary mb-1">Fun Fact</h6>
+                <h6 class="text-cpp-green mb-1">Fun Fact</h6>
                 <p class="small text-muted mb-0">
                   {% if m.profile.fun_prompts.prompt1 %}
                     {{ m.profile.fun_prompts.prompt1[:100] }}{% if m.profile.fun_prompts.prompt1|length > 100 %}...{% endif %}
@@ -64,7 +80,7 @@
           </div>
 
           <div class="card-footer bg-transparent d-flex gap-2">
-            <a href="{{ url_for('chat', match_id=m.match_id) }}" class="btn btn-outline-primary w-100">
+            <a href="{{ url_for('chat', match_id=m.match_id) }}" class="btn btn-outline-success w-100">
               <i class="fas fa-comments"></i> Chat
             </a>
           </div>
@@ -76,9 +92,9 @@
         <div class="text-center py-5">
           <i class="fas fa-heart-broken fa-3x text-muted mb-3"></i>
           <h4 class="text-muted">No matches yet</h4>
-          <p class="text-muted">Try connecting with more students on the Find Matches page.</p>
-          <a href="{{ url_for('find_matches') }}" class="btn btn-primary">
-            <i class="fas fa-search"></i> Find Matches
+          <p class="text-muted">New matches are automatically created every Friday at midnight.</p>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-success">
+            <i class="fas fa-home"></i> Go to Dashboard
           </a>
         </div>
       </div>
