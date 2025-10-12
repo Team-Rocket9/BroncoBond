@@ -53,10 +53,10 @@ if not TESTING:
     try:
         # These will only be created in dev/prod
         users.create_index([("email", 1)], name="email_1", unique=True)
-        users.create_index([("username", 1)], name="username_1")
+        users.create_index([("username", 1)], name="username_1", unique=True)
         profiles.create_index([("user_id", 1)], name="user_id_1", unique=True)
         matches_pairs.create_index(
-            [("user1", 1), ("user2", 1)], name="user_pair_1", unique=True
+            [("user1_id", 1), ("user2_id", 1)], name="user_pair_1", unique=True
         )
         matches_pairs.create_index([("week_id", 1)], name="week_id_1")
     except errors.OperationFailure as e:

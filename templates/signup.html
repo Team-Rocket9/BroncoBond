@@ -9,7 +9,7 @@
             <div class="card shadow">
                 <div class="card-body p-5">
                     <div class="text-center mb-4">
-                        <i class="fas fa-user-plus fa-3x text-primary mb-3"></i>
+                        <i class="fas fa-user-plus fa-3x text-cpp-green mb-3"></i>
                         <h2 class="card-title">Join BroncoBond</h2>
                         <p class="text-muted">Create your account to start making friends</p>
                     </div>
@@ -57,7 +57,7 @@
                                 <ul class="mb-0 mt-1 small">
                                     <li id="req-uppercase" class="text-danger">At least one uppercase letter</li>
                                     <li id="req-special" class="text-danger">At least one special character</li>
-                                    <li id="req-letters" class="text-danger">At least one lowercase letter</li>
+                                    <li id="req-lowercase" class="text-danger">At least one lowercase letter</li>
                                     <li id="req-numbers" class="text-danger">At least one number</li>
                                 </ul>
                             </div>
@@ -67,14 +67,14 @@
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="terms" required>
                                 <label class="form-check-label" for="terms">
-                                    I agree to the <a href="#" class="text-primary">Terms of Service</a> and 
-                                    <a href="#" class="text-primary">Privacy Policy</a>
+                                    I agree to the <a href="#" class="text-cpp-green">Terms of Service</a> and 
+                                    <a href="#" class="text-cpp-green">Privacy Policy</a>
                                 </label>
                             </div>
                         </div>
                         
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-primary btn-lg">Create Account</button>
+                            <button type="submit" class="btn btn-success btn-lg">Create Account</button>
                         </div>
                     </form>
                     
@@ -82,7 +82,7 @@
                     
                     <div class="text-center">
                         <p class="mb-0">Already have an account?</p>
-                        <a href="{{ url_for('login') }}" class="btn btn-outline-primary">
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-success">
                             <i class="fas fa-sign-in-alt"></i> Sign In
                         </a>
                     </div>
