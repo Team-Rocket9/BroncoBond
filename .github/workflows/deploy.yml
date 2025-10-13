@@ -9,34 +9,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout (not strictly needed for SSH-only deploys)
+      - name: Checkout (optional)
         uses: actions/checkout@v4
+
+      - name: Write SSH key to file (handles multiline PEM)
+        run: |
+          umask 077
+          cat > key.pem << 'EOF'
+          ${{ secrets.EC2_SSH_KEY }}
+          EOF
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.EC2_HOST }}          # e.g. ec2-54-215-118-214.us-west-1.compute.amazonaws.com
-          username: ${{ secrets.EC2_USER }}      # e.g. ec2-user
-          key: ${{ secrets.EC2_SSH_KEY }}        # the *private* key contents (PEM) added as a secret
-          port: ${{ secrets.EC2_PORT || 22 }}
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key_path: key.pem
+          port: 22
           script_stop: true
           script: |
             set -e
 
-            APP_DIR="${{ secrets.EC2_APP_DIR }}" # e.g. /home/ec2-user/BroncoBond
-
-            echo "→ cd to app dir"
+            APP_DIR="${{ secrets.EC2_APP_DIR }}"
             cd "$APP_DIR"
 
-            echo "→ fetch latest code"
-            # If repo already cloned:
+            echo "→ pull latest"
             git fetch --all
             git reset --hard origin/main
-            # If repo is not cloned yet, uncomment the next two lines and set REPO_URL secret:
-            # test -d .git || git clone "${{ secrets.REPO_URL }}" "$APP_DIR"
-            # cd "$APP_DIR"
 
-            echo "→ ensure venv exists (Python 3.13 preferred, fallback to python3)"
+            echo "→ ensure venv (prefer 3.13)"
             if [ ! -d "venv" ]; then
               if command -v python3.13 >/dev/null 2>&1; then
                 python3.13 -m venv venv
@@ -45,24 +46,36 @@ jobs:
               fi
             fi
 
-            echo "→ activate venv"
+            echo "→ activate venv & install deps"
             source venv/bin/activate
             python -V
-            pip install --upgrade pip
+            python -m pip install --upgrade pip
+            [ -f requirements.txt ] && pip install -r requirements.txt
 
-            echo "→ install deps"
-            if [ -f requirements.txt ]; then
-              pip install -r requirements.txt
+            echo "→ stop previous app via PID (if any)"
+            if [ -f app.pid ]; then
+              OLD_PID=$(cat app.pid || true)
+              if [ -n "$OLD_PID" ] && ps -p "$OLD_PID" >/dev/null 2>&1; then
+                kill "$OLD_PID" || true
+                for i in {1..10}; do
+                  ps -p "$OLD_PID" >/dev/null 2>&1 || break
+                  sleep 0.5
+                done
+                ps -p "$OLD_PID" >/dev/null 2>&1 && kill -9 "$OLD_PID" || true
+              fi
+              rm -f app.pid
             fi
 
-            echo "→ kill running python app (if any)"
-            pkill -f "python3 app.py" || true
-            pkill -f "python app.py" || true
+            echo "→ start app fully detached on :5001"
+            setsid nohup bash -lc 'source venv/bin/activate; exec python3 app.py' \
+              >"$APP_DIR/log.txt" 2>&1 </dev/null &
 
-            echo "→ start app in background with nohup"
-            nohup python3 app.py > log.txt 2>&1 &
+            NEW_PID=$!
+            echo "$NEW_PID" > app.pid
+            echo "Started app with PID $NEW_PID"
 
-            echo "→ show listening ports (5001 expected)"
+            echo "→ check port 5001"
+            sleep 1
             ss -ltnp | grep 5001 || true
 
             echo "✅ Deploy completed"
