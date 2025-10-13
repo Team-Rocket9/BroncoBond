@@ -12,19 +12,23 @@ jobs:
       - name: Checkout (optional)
         uses: actions/checkout@v4
 
-      - name: Write SSH key to file (handles multiline PEM)
+      - name: Write SSH key to file
         run: |
           umask 077
           cat > key.pem << 'EOF'
           ${{ secrets.EC2_SSH_KEY }}
           EOF
+          # make absolutely sure perms are correct
+          chmod 600 key.pem
+          # optional sanity check (does NOT print the key)
+          ssh-keygen -lf key.pem || true
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
-          key_path: key.pem
+          key_path: key.pem             # <— use the file we just wrote
           port: 22
           script_stop: true
           script: |
