@@ -4,30 +4,32 @@
 
 {% block content %}
 <!-- Hero Section -->
-<div class="hero-section bg-gradient-cpp text-white py-5">
+<div class="hero-section bg-gradient-cpp text-white">
     <div class="container">
-        <div class="row align-items-center">
+        <div class="row align-items-center min-vh-75">
             <div class="col-lg-6">
-                <h1 class="display-4 fw-bold mb-4">
-                    Welcome to BroncoBond
-                </h1>
-                <p class="lead mb-4">
-                    The friendship platform designed exclusively for Cal Poly Pomona students. 
-                    Connect with fellow Broncos, make new friends, and build meaningful relationships 
-                    in our vibrant campus community.
-                </p>
-                <div class="d-grid gap-2 d-md-flex">
-                    <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg me-md-2">
-                        <i class="fas fa-user-plus"></i> Get Started
-                    </a>
-                    <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">
-                        <i class="fas fa-sign-in-alt"></i> Login
-                    </a>
+                <div class="hero-content">
+                    <h1 class="display-3 fw-bold mb-4 hero-title">
+                        Welcome to <span class="text-cpp-gold">BroncoBond</span>
+                    </h1>
+                    <p class="lead mb-4 hero-subtitle">
+                        The friendship platform designed exclusively for Cal Poly Pomona students. 
+                        Connect with fellow Broncos, make new friends, and build meaningful relationships 
+                        in our vibrant campus community.
+                    </p>
+                    <div class="d-grid gap-3 d-md-flex">
+                        <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg me-md-2 hero-btn">
+                            <i class="fas fa-user-plus me-2"></i> Get Started
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg hero-btn">
+                            <i class="fas fa-sign-in-alt me-2"></i> Login
+                        </a>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-6">
-                <div class="text-center">
-                    <i class="fas fa-users fa-10x opacity-75"></i>
+                <div class="hero-image text-center">
+                    <!-- Hero content without icon -->
                 </div>
             </div>
         </div>
@@ -77,7 +79,7 @@
         <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
-                    <div class="feature-icon bg-info text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                    <div class="feature-icon bg-cpp-gold text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
                         <i class="fas fa-comments fa-2x"></i>
                     </div>
                     <h5 class="card-title">Easy Communication</h5>
@@ -179,7 +181,7 @@
         <div class="col-md-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4 text-center">
-                    <div class="feature-icon bg-info text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                    <div class="feature-icon bg-cpp-gold text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
                         <i class="fas fa-users fa-2x"></i>
                     </div>
                     <h5 class="card-title">Fresh Connections</h5>
@@ -193,12 +195,12 @@
 </div>
 
 <!-- CTA Section -->
-<div class="bg-gradient-primary text-white py-5">
+<div class="cta-section bg-gradient-primary text-white">
     <div class="container text-center">
         <h2 class="display-5 fw-bold mb-3">Ready to Make New Friends?</h2>
         <p class="lead mb-4">Join thousands of CPP students who are already connecting and building lasting friendships.</p>
-        <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg">
-            <i class="fas fa-rocket"></i> Start Your Journey Today
+        <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg rocket-btn">
+            <i class="fas fa-rocket rocket-icon"></i> Start Your Journey Today
         </a>
     </div>
 </div>
