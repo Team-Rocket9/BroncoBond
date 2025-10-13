@@ -28,7 +28,7 @@ jobs:
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
-          key_path: key.pem             # <— use the file we just wrote
+          key_path: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script_stop: true
           script: |
