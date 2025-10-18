@@ -130,6 +130,14 @@ def register_routes(app):
     def profile():
         user_id = ObjectId(session["user_id"])
         if request.method == "POST":
+            
+            new_username = request.form.get("username", "").strip()
+            
+            database.users.update_one(
+                {"_id": user_id},
+                {"$set": {"username": new_username}}
+            )
+            
             profile_data = {
                 "user_id": user_id,
                 "bio": request.form.get("bio", "").strip(),
@@ -148,9 +156,9 @@ def register_routes(app):
             database.profiles.update_one({"user_id": user_id}, {"$set": profile_data}, upsert=True)
             flash("Profile updated successfully!", "success")
             return redirect(url_for("dashboard"))
+        user = database.users.find_one({"_id": user_id})
         profile_doc = database.profiles.find_one({"user_id": user_id})
-        return helpers.render_view("profile.html", profile=profile_doc)
-
+        return helpers.render_view("profile.html", user=user, profile=profile_doc)
 
     @app.route("/match/<user_id>")
     @helpers.login_required
