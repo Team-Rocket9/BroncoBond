@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Email - BroncoBond{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card shadow">
+        <div class="card-body p-5 text-center">
+          {% if status == 'success' %}
+            <div class="mb-3 text-success">
+              <i class="fas fa-check-circle fa-3x"></i>
+            </div>
+            <h2 class="mb-2">Email Verified</h2>
+            <p class="text-muted">Your CPP email has been successfully verified. You may now sign in.</p>
+            <a href="{{ url_for('login') }}" class="btn btn-success">Go to Login</a>
+
+          {% elif status == 'expired' %}
+            <div class="mb-3 text-warning">
+              <i class="fas fa-exclamation-triangle fa-3x"></i>
+            </div>
+            <h2 class="mb-2">Verification Link Expired</h2>
+            <p class="text-muted">This verification link is no longer valid. Please request a new link below.</p>
+            <a href="{{ url_for('resend_verification') }}" class="btn btn-outline-warning">Resend Verification Email</a>
+
+          {% elif status == 'invalid' %}
+            <div class="mb-3 text-danger">
+              <i class="fas fa-times-circle fa-3x"></i>
+            </div>
+            <h2 class="mb-2">Invalid Verification Link</h2>
+            <p class="text-muted">We couldn't validate this link. It may have been used already or is incorrect.</p>
+            <a href="{{ url_for('resend_verification') }}" class="btn btn-outline-danger">Send a New Verification Email</a>
+
+          {% elif status == 'resend_form' %}
+            <div class="mb-3 text-primary">
+              <i class="fas fa-envelope-open-text fa-3x"></i>
+            </div>
+            <h2 class="mb-3">Resend Verification Email</h2>
+            <p class="text-muted">Enter your CPP email address and we'll send a new verification link.</p>
+            <form method="POST" action="{{ url_for('resend_verification') }}" class="text-start mt-3">
+              <div class="mb-3">
+                <label for="email" class="form-label">CPP Email Address</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                  <input type="email" class="form-control" id="email" name="email" placeholder="your.name@cpp.edu" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Send Verification Email</button>
+              <a href="{{ url_for('login') }}" class="btn btn-link">Back to Login</a>
+            </form>
+
+          {% elif status == 'resent' %}
+            <div class="mb-3 text-success">
+              <i class="fas fa-paper-plane fa-3x"></i>
+            </div>
+            <h2 class="mb-2">Verification Email Sent</h2>
+            <p class="text-muted">If an account exists for that address and is not yet verified, a new verification link has been sent.</p>
+            <a href="{{ url_for('login') }}" class="btn btn-success">Go to Login</a>
+
+          {% else %}
+            <div class="mb-3 text-secondary">
+              <i class="fas fa-info-circle fa-3x"></i>
+            </div>
+            <h2 class="mb-2">Email Verification</h2>
+            <p class="text-muted">Use the link sent to your CPP email to verify your account.</p>
+            <a href="{{ url_for('resend_verification') }}" class="btn btn-outline-secondary">Resend Verification Email</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
