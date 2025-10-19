@@ -75,24 +75,51 @@ def register_routes(app):
     def verify_email(token):
         user = database.users.find_one({"verification_token": token})
         if not user:
-            flash("Invalid verification token.", "error")
-            return redirect(url_for("login"))
+            return helpers.render_view("verify.html", status="invalid")
 
         expires_at = user.get("verification_expires_at")
         if expires_at:
             if expires_at.tzinfo is None:
                 expires_at = expires_at.replace(tzinfo=timezone.utc)
             if datetime.now(timezone.utc) > expires_at:
-                flash("Verification link has expired. Please sign up again or request a new link.", "error")
-                return redirect(url_for("login"))
+                return helpers.render_view("verify.html", status="expired")
 
         database.users.update_one(
             {"_id": user["_id"]},
             {"$set": {"verified": True, "verified_at": datetime.now(timezone.utc)},
              "$unset": {"verification_token": "", "verification_expires_at": ""}}
         )
-        flash("Email verified! You can now log in.", "success")
-        return redirect(url_for("login"))
+        return helpers.render_view("verify.html", status="success")
+
+    @app.route("/verify/resend", methods=["GET", "POST"])
+    def resend_verification():
+        if request.method == "GET":
+            return helpers.render_view("verify.html", status="resend_form")
+
+        email = request.form.get("email", "").strip()
+        # enforce @cpp.edu for resend too
+        if not re.search(r'@cpp\.edu$', email, flags=re.IGNORECASE):
+            flash('Please enter your CPP email address.', 'error')
+            return helpers.render_view("verify.html", status="resend_form")
+
+        user = database.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}})
+        # Do not disclose whether the user exists or is already verified
+        if not user or user.get("verified"):
+            return helpers.render_view("verify.html", status="resent")
+
+        token = secrets.token_urlsafe(32)
+        expires = datetime.now(timezone.utc) + timedelta(hours=24)
+        database.users.update_one(
+            {"_id": user["_id"]},
+            {"$set": {"verification_token": token, "verification_expires_at": expires}}
+        )
+
+        username = user.get("username") or email.split("@")[0]
+        try:
+            helpers.send_verification_email(email, username, token)
+        except Exception as e:
+            print("[RESEND] send error:", repr(e))
+        return helpers.render_view("verify.html", status="resent")
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -224,4 +251,3 @@ def register_routes(app):
             print(f"[CHAT ERROR] {e}")
             flash("Invalid match ID.", "error")
             return redirect(url_for("my_matches"))
-
