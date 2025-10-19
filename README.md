@@ -35,6 +35,15 @@ A friendship connection platform designed exclusively for Cal Poly Pomona studen
    ```env
    SECRET_KEY="dev-secret-key-change-in-production"
    MONGO_URI=""
+   # Email Configuration (Gmail SMTP)
+   MAIL_SERVER=smtp.gmail.com
+   MAIL_PORT=587
+   MAIL_USE_TLS=True
+   MAIL_USERNAME=calpolybroncobond@gmail.com
+   MAIL_PASSWORD=
+
+# Session Security
+SESSION_COOKIE_SECURE=False
    ```
 
 5. **Set up MongoDB**
