@@ -194,33 +194,48 @@ def register_routes(app):
         return helpers.render_view("deleteaccount.html")
     
     @app.route("/resetpassword", methods=["GET", "POST"])
-    @helpers.login_required
     def resetpassword():
         if request.method == "POST":
+            email = request.form.get("email", "").strip()
+            
+            # CPP email check
+            if not re.search(r'@cpp\.edu$', email, flags=re.IGNORECASE):
+                flash('Please use your CPP email address.', 'error')
+                return helpers.render_view('resetpassword.html')
+            
+            # Find user by email
+            user = database.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}})
+            if not user:
+                # Don't disclose whether user exists or not for security
+                flash("If an account with that email exists, a reset link has been sent.", "info")
+                return helpers.render_view("resetpassword.html")
+            
+            # Invalidate any existing reset tokens for this user
+            database.tokens.delete_many({"user_id": user["_id"]})
+            
             # Generate token and expiry (1 hour)
-            user_id = ObjectId(session["user_id"])
             token = secrets.token_urlsafe(32)
             expires = datetime.now(timezone.utc) + timedelta(hours=1)
 
-            # Save in database (you can skip this if you just want a demo)
-            database.db.tokens.insert_one({
+            # Save in database
+            database.tokens.insert_one({
                 "token": token,
-                "user_id": user_id,
+                "user_id": user["_id"],
                 "expires_at": expires
             })
 
-            # Generate link and print to terminal
-            link = url_for("resetpasswordlink", token=token, _external=True)
-            print(f"Reset Password Link has been sent to your email (console): {link} (Expires in 1 hour)")
-            flash("Reset link sent to terminal (expires in 1 hour).", "info")
-            return redirect(url_for("profile"))
-        # Default page: show the form with the button
+            # Send email
+            username = user.get("username") or email.split("@")[0]
+            helpers.send_reset_password_email(email, username, token)
+            flash("If an account with that email exists, a reset link has been sent.", "info")
+            return helpers.render_view("resetpassword.html")
+        
         return helpers.render_view("resetpassword.html")
     
     @app.route("/resetpassword/<token>", methods=["GET", "POST"])
     def resetpasswordlink(token):
         # Invalid/Expiry Check
-        record = database.db.tokens.find_one({"token": token})
+        record = database.tokens.find_one({"token": token})
         if not record:
             flash("Invalid or expired link.", "error")
             return redirect(url_for("login"))
@@ -249,21 +264,22 @@ def register_routes(app):
             if new_password != confirm_password:
                 flash("New password and confirmation do not match.", "error")
                 return helpers.render_view("resetpasswordlink.html")
+            
             # Password Requirements
             ok, msg = helpers.validate_password_requirements(new_password)
             if not ok:
                 flash(msg, "error")
                 return helpers.render_view("resetpasswordlink.html")
+            
             # Save New Password
             database.users.update_one(
                 {"_id": record["user_id"]},
                 {"$set": {"password": generate_password_hash(new_password)}}
             )
-            database.db.tokens.delete_one({"token": token})
+            database.tokens.delete_one({"token": token})
             
             flash("Password has been reset successfully.", "success")
             return redirect(url_for("login"))
-            
 
         return helpers.render_view("resetpasswordlink.html")
 

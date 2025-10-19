@@ -8,6 +8,7 @@ import routes
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.base import STATE_RUNNING
 from matching import generate_matches_pairs
+import helpers
 import atexit
 
 # ---------------------------------------------------------------------
@@ -42,11 +43,22 @@ def start_scheduler(app: Flask):
             id="weekly_pair_matches",
             replace_existing=True,
         )
+    
+    # Clean up expired tokens daily
+    if not scheduler.get_job("cleanup_expired_tokens"):
+        scheduler.add_job(
+            helpers.cleanup_expired_tokens,
+            "cron",
+            hour=2,
+            minute=0,
+            id="cleanup_expired_tokens",
+            replace_existing=True,
+        )
 
     scheduler.start()
     app._scheduler_started = True
     app._scheduler = scheduler
-    print("Scheduler started — matching pairs every Friday at 12:00 AM PT")
+    print("Scheduler started — matching pairs every Friday at 12:00 AM PT, cleanup tokens daily at 2:00 AM PT")
 
     # shutdown ONCE when process exits
     def _shutdown():
@@ -87,16 +99,13 @@ users = database.users
 profiles = database.profiles
 messages = database.messages
 matches_pairs = database.matches_pairs
+tokens = database.tokens
 
 # Register routes
 routes.register_routes(app)
 
 #start scheduler
-#--------------------------------
-#activate it later
-#--------------------------------
-
-#start_scheduler(app)
+start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
