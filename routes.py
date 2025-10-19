@@ -156,18 +156,116 @@ def register_routes(app):
     @app.route("/deleteaccount", methods=["GET", "POST"])
     @helpers.login_required
     def deleteaccount():
+        user_id = ObjectId(session["user_id"])
+        
         if request.method == "POST":
-            flash("Account deletion isn’t available yet.", "info")
-            return redirect(url_for("dashboard"))
+            try:
+                # Collect all matches involving the user
+                user_matches = list(database.matches_pairs.find({
+                    "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
+                }, {"_id": 1}))
+                # Collect Room IDs
+                room_ids = [str(m["_id"]) for m in user_matches]
+                
+                # Delete chat messages
+                if room_ids:
+                    database.messages.delete_many({"room": {"$in": room_ids}})
+                    
+                # Delete matches
+                if user_matches:
+                    database.matches_pairs.delete_many({
+                        "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
+                    })
+                    
+                # Delete profile
+                database.profiles.delete_one({"user_id": user_id})
+                
+                # Delete user account
+                database.users.delete_one({"_id": user_id})
+                
+                session.clear()
+                flash("Your account and all associated data have been deleted.", "success")
+                return redirect(url_for("index"))
+            except Exception as e:
+                print(f"[DELETE ACCOUNT ERROR] {e}")
+                flash("An error occurred while deleting your account. Please try again.", "error")
+                return redirect(url_for("profile"))
+
         return helpers.render_view("deleteaccount.html")
     
     @app.route("/resetpassword", methods=["GET", "POST"])
     @helpers.login_required
     def resetpassword():
         if request.method == "POST":
-            flash("Password reset isn’t available yet.", "info")
-            return redirect(url_for("login"))
+            # Generate token and expiry (1 hour)
+            user_id = ObjectId(session["user_id"])
+            token = secrets.token_urlsafe(32)
+            expires = datetime.now(timezone.utc) + timedelta(hours=1)
+
+            # Save in database (you can skip this if you just want a demo)
+            database.db.tokens.insert_one({
+                "token": token,
+                "user_id": user_id,
+                "expires_at": expires
+            })
+
+            # Generate link and print to terminal
+            link = url_for("resetpasswordlink", token=token, _external=True)
+            print(f"Reset Password Link has been sent to your email (console): {link} (Expires in 1 hour)")
+            flash("Reset link sent to terminal (expires in 1 hour).", "info")
+            return redirect(url_for("profile"))
+        # Default page: show the form with the button
         return helpers.render_view("resetpassword.html")
+    
+    @app.route("/resetpassword/<token>", methods=["GET", "POST"])
+    def resetpasswordlink(token):
+        # Invalid/Expiry Check
+        record = database.db.tokens.find_one({"token": token})
+        if not record:
+            flash("Invalid or expired link.", "error")
+            return redirect(url_for("login"))
+        expires = record.get("expires_at")
+        if expires:
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > expires:
+                flash("Link expired. Please request a new one.", "error")
+                return redirect(url_for("resetpassword"))
+            
+        # Password Check and Update    
+        if request.method == "POST":
+            old_password = request.form.get("old_password", "")
+            new_password = request.form.get("new_password", "")
+            confirm_password = request.form.get("confirm_password", "")
+            # Verify Old Password
+            user = database.users.find_one({"_id": record["user_id"]})
+            if not user:
+                flash("User not found.", "error")
+                return redirect(url_for("login"))
+            if not check_password_hash(user["password"], old_password):
+                flash("Old password is incorrect.", "error")
+                return helpers.render_view("resetpasswordlink.html")
+            # New/Confirm Password Match
+            if new_password != confirm_password:
+                flash("New password and confirmation do not match.", "error")
+                return helpers.render_view("resetpasswordlink.html")
+            # Password Requirements
+            ok, msg = helpers.validate_password_requirements(new_password)
+            if not ok:
+                flash(msg, "error")
+                return helpers.render_view("resetpasswordlink.html")
+            # Save New Password
+            database.users.update_one(
+                {"_id": record["user_id"]},
+                {"$set": {"password": generate_password_hash(new_password)}}
+            )
+            database.db.tokens.delete_one({"token": token})
+            
+            flash("Password has been reset successfully.", "success")
+            return redirect(url_for("login"))
+            
+
+        return helpers.render_view("resetpasswordlink.html")
 
     @app.route("/profile", methods=["GET", "POST"])
     @helpers.login_required
