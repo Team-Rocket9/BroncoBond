@@ -45,6 +45,7 @@ users = db.users
 profiles = db.profiles
 messages = db.messages
 matches_pairs = db.matches_pairs
+tokens = db.tokens
 
 # ---------------------------------------------------------------------
 # Indexes (idempotent)
@@ -59,6 +60,8 @@ if not TESTING:
             [("user1_id", 1), ("user2_id", 1)], name="user_pair_1", unique=True
         )
         matches_pairs.create_index([("week_id", 1)], name="week_id_1")
+        tokens.create_index([("token", 1)], name="token_1", unique=True)
+        tokens.create_index([("expires_at", 1)], name="expires_at_1")
     except errors.OperationFailure as e:
         print(f"[MongoDB] Index creation skipped: {e}")
 

@@ -47,6 +47,27 @@ def send_verification_email(email, username, token):
     except Exception as e:
         print(f"[Mail Error] {e}\n[DEV Fallback] {verify_url}")
 
+def send_reset_password_email(email, username, token):
+    """Send reset password email. Requires app and mail to be imported."""
+    from app import app, mail  # Import here to avoid circular imports
+    reset_url = url_for('resetpasswordlink', token=token, _external=True)
+    if (app.config.get('MAIL_SUPPRESS_SEND', False)
+        or not app.config.get('MAIL_USERNAME')
+        or not app.config.get('MAIL_PASSWORD')):
+        print(f"[DEV] Reset password for {email}: {reset_url}")
+        return
+
+    try:
+        msg = Message(
+            "Reset your BroncoBond password",
+            sender=app.config["MAIL_USERNAME"],
+            recipients=[email]
+        )
+        msg.body = f"Hi {username},\n\nClick to reset your password: {reset_url}\n\nThis link expires in 1 hour."
+        mail.send(msg)
+    except Exception as e:
+        print(f"[Mail Error] {e}\n[DEV Fallback] {reset_url}")
+
 # Small utility: get epoch ms from datetime or int/str
 def to_epoch_ms(value):
     """Return epoch milliseconds for datetime/int/str inputs; None if missing."""
@@ -67,7 +88,6 @@ def to_epoch_ms(value):
     except Exception:
         return None
 
-#needs to be updated
 def get_user_from_data(data):
     """Accept both 'user' (preferred) and legacy 'username'."""
     try:
@@ -107,3 +127,18 @@ def validate_password_requirements(password):
         return False, f"Password must contain: {missing_desc}"
     
     return True, "Password is valid"
+
+# atumatically cleanup expured tokens at 2 am daily
+def cleanup_expired_tokens():
+    """Remove expired password reset tokens from database."""
+    from datetime import datetime, timezone
+    import database
+    
+    try:
+        result = database.tokens.delete_many({
+            "expires_at": {"$lt": datetime.now(timezone.utc)}
+        })
+        if result.deleted_count > 0:
+            print(f"[CLEANUP] Removed {result.deleted_count} expired tokens")
+    except Exception as e:
+        print(f"[CLEANUP ERROR] {e}")
