@@ -173,12 +173,12 @@
                             
                             <!-- Delete button and reset password button with no function -->
                             <div>
-                                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                <a class="btn btn-danger" href="{{ url_for('deleteaccount') }}">
                                     <i class="fas fa-trash-alt"></i> Delete Account
-                                </button>
-                                <button type="button" class="btn btn-warning">
+                                </a>
+                                <a class="btn btn-warning" href="{{ url_for('resetpassword') }}">
                                     <i class="fas fa-key"></i> Reset Password
-                                </button>
+                                </a>
                             </div>
 
                             <div>

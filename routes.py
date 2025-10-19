@@ -152,6 +152,23 @@ def register_routes(app):
         profile = database.profiles.find_one({"user_id": user_id})
         return helpers.render_view("dashboard.html", user=user, profile=profile)
 
+
+    @app.route("/deleteaccount", methods=["GET", "POST"])
+    @helpers.login_required
+    def deleteaccount():
+        if request.method == "POST":
+            flash("Account deletion isn’t available yet.", "info")
+            return redirect(url_for("dashboard"))
+        return helpers.render_view("deleteaccount.html")
+    
+    @app.route("/resetpassword", methods=["GET", "POST"])
+    @helpers.login_required
+    def resetpassword():
+        if request.method == "POST":
+            flash("Password reset isn’t available yet.", "info")
+            return redirect(url_for("login"))
+        return helpers.render_view("resetpassword.html")
+
     @app.route("/profile", methods=["GET", "POST"])
     @helpers.login_required
     def profile():
