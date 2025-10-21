@@ -66,17 +66,20 @@ def register_routes(app):
                 return helpers.render_view('signup.html'), 500
 
             helpers.send_verification_email(email, username, token)
-            flash('Registration successful! Check your email (console link in dev) to verify.', 'success')
+            flash('Registration successful! Check your email to verify.', 'success')
             return redirect(url_for('login'))
 
         return helpers.render_view('signup.html')
 
-    @app.route("/verify/<token>")
+    # --- IMPORTANT: Two-step verification (GET shows button; POST verifies) ---
+    @app.route("/verify/<token>", methods=["GET", "POST"])
     def verify_email(token):
+        # Look up the user by the token
         user = database.users.find_one({"verification_token": token})
         if not user:
             return helpers.render_view("verify.html", status="invalid")
 
+        # Expiry check (normalize to aware datetime)
         expires_at = user.get("verification_expires_at")
         if expires_at:
             if expires_at.tzinfo is None:
@@ -84,10 +87,30 @@ def register_routes(app):
             if datetime.now(timezone.utc) > expires_at:
                 return helpers.render_view("verify.html", status="expired")
 
+        if request.method == "GET":
+            # DO NOT verify on GET (email scanners hit GET).
+            # Show a confirm page with a one-time nonce stored in session.
+            nonce = secrets.token_urlsafe(16)
+            session["verify_nonce"] = nonce
+            return helpers.render_view("verify.html", status="confirm", token=token, nonce=nonce)
+
+        # POST: must include the correct nonce (human action)
+        form_nonce = request.form.get("nonce", "")
+        if not form_nonce or form_nonce != session.get("verify_nonce"):
+            flash("Verification failed. Please try again from the email link.", "error")
+            # regenerate a fresh nonce so they can try again cleanly
+            new_nonce = secrets.token_urlsafe(16)
+            session["verify_nonce"] = new_nonce
+            return helpers.render_view("verify.html", status="confirm", token=token, nonce=new_nonce), 400
+
+        # One-time use: clear the nonce and mark verified
+        session.pop("verify_nonce", None)
         database.users.update_one(
             {"_id": user["_id"]},
-            {"$set": {"verified": True, "verified_at": datetime.now(timezone.utc)},
-             "$unset": {"verification_token": "", "verification_expires_at": ""}}
+            {
+                "$set": {"verified": True, "verified_at": datetime.now(timezone.utc)},
+                "$unset": {"verification_token": "", "verification_expires_at": ""}
+            }
         )
         return helpers.render_view("verify.html", status="success")
 
@@ -151,7 +174,6 @@ def register_routes(app):
         user    = database.users.find_one({"_id": user_id})
         profile = database.profiles.find_one({"user_id": user_id})
         return helpers.render_view("dashboard.html", user=user, profile=profile)
-
 
     @app.route("/deleteaccount", methods=["GET", "POST"])
     @helpers.login_required
@@ -288,14 +310,11 @@ def register_routes(app):
     def profile():
         user_id = ObjectId(session["user_id"])
         if request.method == "POST":
-            
             new_username = request.form.get("username", "").strip()
-            
             database.users.update_one(
                 {"_id": user_id},
                 {"$set": {"username": new_username}}
             )
-            
             profile_data = {
                 "user_id": user_id,
                 "bio": request.form.get("bio", "").strip(),
