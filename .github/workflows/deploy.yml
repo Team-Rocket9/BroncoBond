@@ -1,75 +1,80 @@
-name: Deploy to EC2
+name: Deploy to EC2 (SCP → no Git on server)
 
 on:
   push:
-    branches: [ main ]   # Runs automatically whenever push to main
+    branches: [ main ]
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # Checkout the repo (keeps logs cleaner)
+      # 1) Get the repo contents into the runner workspace
       - uses: actions/checkout@v4
 
-      # Main deployment step — connects to EC2 via SSH and updates your app
-      - name: Deploy over SSH to EC2
-        uses: appleboy/ssh-action@v1.0.3
+      # 2) Package only what we need (don’t include .env, venv, .git, etc.)
+      - name: Build tarball
+        run: |
+          set -euo pipefail
+          tar czf app.tgz \
+            --exclude='.git' \
+            --exclude='venv' \
+            --exclude='__pycache__' \
+            --exclude='.env' \
+            --exclude='.github' \
+            --exclude='*.pyc' \
+            .
 
-        # Pass your GitHub token (REPO_PAT) as an environment variable
-        env:
-          GIT_PAT: ${{ secrets.REPO_PAT }}   # Fine-grained Personal Access Token with Contents: Read
-
+      # 3) Upload the tarball to the EC2 box
+      - name: Upload bundle to EC2 (SCP)
+        uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.EC2_HOST }}      # EC2 public DNS or IP
-          username: ${{ secrets.EC2_USER }}  # Usually 'ec2-user'
-          key: ${{ secrets.EC2_SSH_KEY }}    # Private SSH key for EC2
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          source: "app.tgz"
+          target: "/home/${{ secrets.EC2_USER }}/"   # lands at ~/<user>/app.tgz
+
+      # 4) Deploy on EC2: unpack → venv → deps → restart
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script_stop: true
-          envs: GIT_PAT
-
-          # The actual deployment script that runs on the EC2 instance
           script: |
             set -euo pipefail
 
-            APP_DIR="${{ secrets.EC2_APP_DIR }}"               # e.g. /home/ec2-user/BroncoBond
-            REPO_SSHLESS="https://github.com/Team-Rocket9/BroncoBond.git"
-            REPO_AUTH="https://${GIT_PAT}:x-oauth-basic@github.com/Team-Rocket9/BroncoBond.git"
+            APP_DIR="${{ secrets.EC2_APP_DIR }}"   # e.g. /home/ec2-user/BroncoBond
+            BUNDLE="/home/${{ secrets.EC2_USER }}/app.tgz"
+            VENV="$APP_DIR/venv"
 
-            echo "→ Pulling latest code from GitHub..."
+            echo "→ Ensure app dir exists"
             mkdir -p "$APP_DIR"
-            cd "$APP_DIR"
 
-            # If repo already exists, update it
-            if [ -d .git ]; then
-              git remote set-url origin "$REPO_AUTH"    # temporarily set remote with token
-              git fetch --all --prune                   # fetch latest commits
-              git reset --hard origin/main              # reset to latest main
-              git remote set-url origin "$REPO_SSHLESS" # restore clean URL (no token)
-            else
-              # First deployment: clone repo using token
-              git clone "$REPO_AUTH" "$APP_DIR"
-              git -C "$APP_DIR" remote set-url origin "$REPO_SSHLESS"
-              git -C "$APP_DIR" checkout main || true
-            fi
+            echo "→ Unpack new build (preserves your local .env)"
+            tar xzf "$BUNDLE" -C "$APP_DIR"
+            rm -f "$BUNDLE"
 
-            echo "→ Ensuring Python virtual environment..."
-            # Create venv (prefer Python 3.13 if available)
-            if [ ! -d "venv" ]; then
+            echo "→ Ensure Python venv (prefer 3.13)"
+            if [ ! -d "$VENV" ]; then
               if command -v python3.13 >/dev/null 2>&1; then
-                python3.13 -m venv venv
+                python3.13 -m venv "$VENV"
               else
-                python3 -m venv venv
+                python3 -m venv "$VENV"
               fi
             fi
 
-            echo "→ Installing dependencies..."
-            source venv/bin/activate
+            echo "→ Install/upgrade dependencies"
+            source "$VENV/bin/activate"
             python -m pip install --upgrade pip
-            [ -f requirements.txt ] && pip install -r requirements.txt
+            [ -f "$APP_DIR/requirements.txt" ] && pip install -r "$APP_DIR/requirements.txt"
 
-            echo "→ Stopping previous app (if running)..."
-            # Gracefully stop previously running app (if PID file exists)
+            echo "→ Stop any previous app (PID file)"
+            cd "$APP_DIR"
             if [ -f app.pid ]; then
               OLD_PID=$(cat app.pid || true)
               if ps -p "$OLD_PID" >/dev/null 2>&1; then
@@ -80,8 +85,8 @@ jobs:
               rm -f app.pid
             fi
 
-            echo "→ Starting Flask app on port 5001..."
-            # Run app in background (nohup) using your local .env config
+            echo "→ Start app on :5001 (uses your local .env)"
+            # If you use gunicorn + wsgi.py, swap the next line for gunicorn.
             setsid nohup bash -lc 'source venv/bin/activate; exec python3 app.py' \
               >"$APP_DIR/log.txt" 2>&1 </dev/null &
 
@@ -89,8 +94,6 @@ jobs:
             echo "$NEW_PID" > app.pid
             echo "✅ Started app with PID $NEW_PID"
 
-            echo "→ Checking port 5001..."
+            echo "→ Check port 5001"
             sleep 1
-            ss -ltnp | grep 5001 || echo "⚠️ Port 5001 not yet active, check logs if needed."
-
-            echo "✅ Deployment completed successfully!"
+            ss -ltnp | grep 5001 || echo "⚠️ Port 5001 not yet active; tail $APP_DIR/log.txt if needed."
