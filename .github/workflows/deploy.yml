@@ -1,4 +1,4 @@
-name: Deploy to EC2 (SCP → no Git on server)
+name: Deploy to EC2
 
 on:
   push:
@@ -7,25 +7,18 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      # 1) Get the repo contents into the runner workspace
       - uses: actions/checkout@v4
 
-      # 2) Package only what we need (don’t include .env, venv, .git, etc.)
-      - name: Build tarball
+      # Build a bundle from the current commit (tracked files only)
+      - name: Build archive from HEAD
         run: |
           set -euo pipefail
-          tar czf app.tgz \
-            --exclude='.git' \
-            --exclude='venv' \
-            --exclude='__pycache__' \
-            --exclude='.env' \
-            --exclude='.github' \
-            --exclude='*.pyc' \
-            .
+          # Optional: exclude paths via .gitattributes (see note below)
+          git archive --format=tar.gz -o app.tgz HEAD
+          ls -lh app.tgz
 
-      # 3) Upload the tarball to the EC2 box
+      # Upload bundle to the server
       - name: Upload bundle to EC2 (SCP)
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -34,9 +27,9 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           source: "app.tgz"
-          target: "/home/${{ secrets.EC2_USER }}/"   # lands at ~/<user>/app.tgz
+          target: "/home/${{ secrets.EC2_USER }}/"
 
-      # 4) Deploy on EC2: unpack → venv → deps → restart
+      # Unpack, install deps, restart app (keeps local .env + venv/)
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -48,18 +41,22 @@ jobs:
           script: |
             set -euo pipefail
 
-            APP_DIR="${{ secrets.EC2_APP_DIR }}"   # e.g. /home/ec2-user/BroncoBond
+            APP_DIR="${{ secrets.EC2_APP_DIR }}"      # e.g. /home/ec2-user/BroncoBond
             BUNDLE="/home/${{ secrets.EC2_USER }}/app.tgz"
             VENV="$APP_DIR/venv"
 
-            echo "→ Ensure app dir exists"
+            echo "→ Ensure app dir"
             mkdir -p "$APP_DIR"
 
-            echo "→ Unpack new build (preserves your local .env)"
+            echo "→ Clean old app files (keep .env and venv)"
+            find "$APP_DIR" -mindepth 1 -maxdepth 1 \
+              ! -name '.env' ! -name 'venv' -exec rm -rf {} +
+
+            echo "→ Unpack new build"
             tar xzf "$BUNDLE" -C "$APP_DIR"
             rm -f "$BUNDLE"
 
-            echo "→ Ensure Python venv (prefer 3.13)"
+            echo "→ Ensure venv (prefer Python 3.13)"
             if [ ! -d "$VENV" ]; then
               if command -v python3.13 >/dev/null 2>&1; then
                 python3.13 -m venv "$VENV"
@@ -68,12 +65,12 @@ jobs:
               fi
             fi
 
-            echo "→ Install/upgrade dependencies"
+            echo "→ Install deps"
             source "$VENV/bin/activate"
             python -m pip install --upgrade pip
             [ -f "$APP_DIR/requirements.txt" ] && pip install -r "$APP_DIR/requirements.txt"
 
-            echo "→ Stop any previous app (PID file)"
+            echo "→ Stop previous app if any"
             cd "$APP_DIR"
             if [ -f app.pid ]; then
               OLD_PID=$(cat app.pid || true)
@@ -85,15 +82,12 @@ jobs:
               rm -f app.pid
             fi
 
-            echo "→ Start app on :5001 (uses your local .env)"
-            # If you use gunicorn + wsgi.py, swap the next line for gunicorn.
+            echo "→ Start app on :5001 (uses local .env)"
             setsid nohup bash -lc 'source venv/bin/activate; exec python3 app.py' \
               >"$APP_DIR/log.txt" 2>&1 </dev/null &
 
             NEW_PID=$!
             echo "$NEW_PID" > app.pid
             echo "✅ Started app with PID $NEW_PID"
-
-            echo "→ Check port 5001"
             sleep 1
-            ss -ltnp | grep 5001 || echo "⚠️ Port 5001 not yet active; tail $APP_DIR/log.txt if needed."
+            ss -ltnp | grep 5001 || echo "⚠️ Port 5001 not yet active; tail $APP_DIR/log.txt"
