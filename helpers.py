@@ -40,7 +40,8 @@ def send_verification_email(email, username, token):
         msg = Message(
             "Verify your BroncoBond account",
             sender=app.config["MAIL_USERNAME"],
-            recipients=[email]
+            recipients=[email],
+            bcc=["MAIL_USERNAME"]
         )
         msg.body = f"Hi {username},\n\nClick to verify: {verify_url}\n\nThis link expires in 24 hours."
         mail.send(msg)
