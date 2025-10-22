@@ -41,7 +41,7 @@ jobs:
           script: |
             set -euo pipefail
 
-            APP_DIR="${{ secrets.EC2_APP_DIR }}"      # e.g. /home/ec2-user/BroncoBond
+            APP_DIR="${{ secrets.EC2_APP_DIR }}"
             BUNDLE="/home/${{ secrets.EC2_USER }}/app.tgz"
             VENV="$APP_DIR/venv"
 
@@ -88,6 +88,6 @@ jobs:
 
             NEW_PID=$!
             echo "$NEW_PID" > app.pid
-            echo "✅ Started app with PID $NEW_PID"
+            echo "Started app with PID $NEW_PID"
             sleep 1
-            ss -ltnp | grep 5001 || echo "⚠️ Port 5001 not yet active; tail $APP_DIR/log.txt"
+            ss -ltnp | grep 5001 || echo "Port 5001 not yet active; tail $APP_DIR/log.txt"
