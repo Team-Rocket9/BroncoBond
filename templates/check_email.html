@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Check Your Email - BroncoBond{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card shadow">
+        <div class="card-body p-5 text-center">
+          <!-- Envelope Icon -->
+          <div class="mb-4 text-primary">
+            <i class="fas fa-envelope-open-text fa-4x"></i>
+          </div>
+
+          <h2 class="mb-3">Check Your Email</h2>
+
+          <p class="text-muted mb-4">
+            We've sent a verification link to:<br>
+            <strong class="text-primary">{{ email }}</strong>
+          </p>
+
+          <div class="alert alert-info text-start" role="alert">
+            <i class="fas fa-info-circle"></i>
+            <strong>Next Steps:</strong>
+            <ul class="mb-0 mt-2">
+              <li>Check your inbox (and spam folder).</li>
+              <li>Click the verification link in the email.</li>
+              <li>You'll be automatically logged in to your dashboard.</li>
+            </ul>
+          </div>
+
+          <!-- Resend Section -->
+          <div class="mt-4">
+            <p class="mb-3">Didn't receive the email?</p>
+            <form method="POST" action="{{ url_for('resend_verification') }}" class="d-inline">
+              <input type="hidden" name="email" value="{{ email }}">
+              <button
+                id="resendBtn"
+                type="submit"
+                class="btn btn-outline-primary"
+                data-cooldown="{{ resend_cooldown|int }}"
+                {% if resend_cooldown > 0 %}disabled{% endif %}
+              >
+                <i class="fas fa-paper-plane"></i>
+                {% if resend_cooldown > 0 %}
+                  Resend in {{ resend_cooldown }}s
+                {% else %}
+                  Resend Verification Email
+                {% endif %}
+              </button>
+            </form>
+          </div>
+
+          <!-- Back to login -->
+          <div class="mt-4">
+            <a href="{{ url_for('login') }}" class="btn btn-link">
+              <i class="fas fa-arrow-left"></i> Back to Login
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Countdown Timer Script -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const button = document.getElementById('resendBtn');
+  if (!button) return;
+
+  let cooldown = parseInt(button.dataset.cooldown || '0', 10);
+  if (isNaN(cooldown) || cooldown < 0) cooldown = 0;
+
+  if (cooldown <= 0) {
+    button.disabled = false;
+    button.innerHTML = '<i class="fas fa-paper-plane"></i> Resend Verification Email';
+    return;
+  }
+
+  const timer = setInterval(() => {
+    cooldown--;
+    if (cooldown <= 0) {
+      clearInterval(timer);
+      button.disabled = false;
+      button.innerHTML = '<i class="fas fa-paper-plane"></i> Resend Verification Email';
+    } else {
+      button.innerHTML = '<i class="fas fa-paper-plane"></i> Resend in ' + cooldown + 's';
+    }
+  }, 1000);
+});
+</script>
+{% endblock %}

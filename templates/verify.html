@@ -20,7 +20,6 @@
               <input type="hidden" name="nonce" value="{{ nonce }}">
               <button type="submit" class="btn btn-primary">Verify my email</button>
             </form>
-            <a href="{{ url_for('resend_verification') }}" class="btn btn-link mt-3">Resend verification email</a>
 
           {% elif status == 'success' %}
             <div class="mb-3 text-success">
