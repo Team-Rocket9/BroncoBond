@@ -14,7 +14,6 @@ jobs:
       - name: Build archive from HEAD
         run: |
           set -euo pipefail
-          # Optional: exclude paths via .gitattributes (see note below)
           git archive --format=tar.gz -o app.tgz HEAD
           ls -lh app.tgz
 
@@ -29,7 +28,7 @@ jobs:
           source: "app.tgz"
           target: "/home/${{ secrets.EC2_USER }}/"
 
-      # Unpack, install deps, restart app (keeps local .env + venv/)
+      # Unpack, install deps, (create/update) systemd unit, restart service
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -44,6 +43,8 @@ jobs:
             APP_DIR="${{ secrets.EC2_APP_DIR }}"
             BUNDLE="/home/${{ secrets.EC2_USER }}/app.tgz"
             VENV="$APP_DIR/venv"
+            SERVICE="broncobond"
+            GUNICORN_BIND="127.0.0.1:5001"
 
             echo "→ Ensure app dir"
             mkdir -p "$APP_DIR"
@@ -56,7 +57,7 @@ jobs:
             tar xzf "$BUNDLE" -C "$APP_DIR"
             rm -f "$BUNDLE"
 
-            echo "→ Ensure venv (prefer Python 3.13)"
+            echo "→ Ensure venv"
             if [ ! -d "$VENV" ]; then
               if command -v python3.13 >/dev/null 2>&1; then
                 python3.13 -m venv "$VENV"
@@ -65,29 +66,44 @@ jobs:
               fi
             fi
 
-            echo "→ Install deps"
+            echo "→ Install deps (incl. gunicorn)"
             source "$VENV/bin/activate"
             python -m pip install --upgrade pip
             [ -f "$APP_DIR/requirements.txt" ] && pip install -r "$APP_DIR/requirements.txt"
+            pip install --upgrade gunicorn
+            deactivate
 
-            echo "→ Stop previous app if any"
-            cd "$APP_DIR"
-            if [ -f app.pid ]; then
-              OLD_PID=$(cat app.pid || true)
-              if ps -p "$OLD_PID" >/dev/null 2>&1; then
-                kill "$OLD_PID" || true
-                for i in {1..10}; do ps -p "$OLD_PID" >/dev/null || break; sleep 0.5; done
-                ps -p "$OLD_PID" >/dev/null && kill -9 "$OLD_PID" || true
-              fi
-              rm -f app.pid
+            echo "→ Create/Update systemd service"
+            sudo tee /etc/systemd/system/${SERVICE}.service >/dev/null <<EOF
+            [Unit]
+            Description=Gunicorn for BroncoBond
+            After=network.target
+
+            [Service]
+            User=${{ secrets.EC2_USER }}
+            Group=${{ secrets.EC2_USER }}
+            WorkingDirectory=${APP_DIR}
+            Environment="PATH=${VENV}/bin"
+            ExecStart=${VENV}/bin/gunicorn --workers 3 --bind ${GUNICORN_BIND} wsgi:application
+            Restart=always
+
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+
+            echo "→ Reload and restart service"
+            sudo systemctl daemon-reload
+            sudo systemctl enable ${SERVICE}
+            sudo systemctl restart ${SERVICE}
+            sleep 1
+            sudo systemctl --no-pager --full status ${SERVICE} || true
+
+            echo "→ Sanity check local port"
+            if command -v ss >/dev/null 2>&1; then
+              ss -ltnp | grep "${GUNICORN_BIND}" || true
+            else
+              netstat -ltnp | grep "${GUNICORN_BIND}" || true
             fi
 
-            echo "→ Start app on :5001 (uses local .env)"
-            setsid nohup bash -lc 'source venv/bin/activate; exec python3 app.py' \
-              >"$APP_DIR/log.txt" 2>&1 </dev/null &
-
-            NEW_PID=$!
-            echo "$NEW_PID" > app.pid
-            echo "Started app with PID $NEW_PID"
-            sleep 1
-            ss -ltnp | grep 5001 || echo "Port 5001 not yet active; tail $APP_DIR/log.txt"
+            echo "→ Tail last 50 lines of service logs"
+            sudo journalctl -u ${SERVICE} -n 50 --no-pager || true
