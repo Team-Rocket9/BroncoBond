@@ -82,6 +82,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = env_bool("SESSION_COOKIE_SECURE", False)
 
 # Mail (dev-friendly: if creds missing, we just print the URL)
+app.config["EMAIL_MODE"]    = os.getenv("EMAIL_MODE", "")
 app.config["MAIL_SERVER"]   = os.getenv("MAIL_SERVER", "")
 app.config["MAIL_PORT"]     = int(os.getenv("MAIL_PORT", "587"))
 app.config["MAIL_USE_TLS"]  = env_bool("MAIL_USE_TLS", True)

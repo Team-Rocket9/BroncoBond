@@ -67,7 +67,7 @@ def register_routes(app):
 
             helpers.send_verification_email(email, username, token)
             flash('Registration successful! Check your email to verify.', 'success')
-            return redirect(url_for('login'))
+            return helpers.render_view('check_email.html', email=email, resend_cooldown=0)
 
         return helpers.render_view('signup.html')
 
@@ -114,35 +114,46 @@ def register_routes(app):
         )
         return helpers.render_view("verify.html", status="success")
 
-    @app.route("/verify/resend", methods=["GET", "POST"])
+    @app.route("/verify/resend", methods=["POST"])
     def resend_verification():
-        if request.method == "GET":
-            return helpers.render_view("verify.html", status="resend_form")
-
         email = request.form.get("email", "").strip()
-        # enforce @cpp.edu for resend too
+
+        # Enforce @cpp.edu for resend too
         if not re.search(r'@cpp\.edu$', email, flags=re.IGNORECASE):
             flash('Please enter your CPP email address.', 'error')
-            return helpers.render_view("verify.html", status="resend_form")
+            return helpers.render_view("check_email.html", email=email, resend_cooldown=0)
 
-        user = database.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}})
-        # Do not disclose whether the user exists or is already verified
+        # Find the user
+        user = database.users.find_one({
+            "email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}
+        })
+
+        # If user not found or already verified, just refresh check_email
         if not user or user.get("verified"):
-            return helpers.render_view("verify.html", status="resent")
+            flash("A verification link is not needed for this email.", "info")
+            return helpers.render_view("check_email.html", email=email, resend_cooldown=0)
 
+        # Generate new token + expiry
         token = secrets.token_urlsafe(32)
         expires = datetime.now(timezone.utc) + timedelta(hours=24)
         database.users.update_one(
             {"_id": user["_id"]},
-            {"$set": {"verification_token": token, "verification_expires_at": expires}}
+            {"$set": {
+                "verification_token": token,
+                "verification_expires_at": expires
+            }}
         )
 
         username = user.get("username") or email.split("@")[0]
+
         try:
             helpers.send_verification_email(email, username, token)
+            flash("A new verification link has been sent!", "success")
         except Exception as e:
             print("[RESEND] send error:", repr(e))
-        return helpers.render_view("verify.html", status="resent")
+            flash("Could not send verification email(60 sec cool down). Please try again later.", "error")
+
+        return helpers.render_view("check_email.html", email=email, resend_cooldown=60)
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -271,17 +282,9 @@ def register_routes(app):
             
         # Password Check and Update    
         if request.method == "POST":
-            old_password = request.form.get("old_password", "")
             new_password = request.form.get("new_password", "")
             confirm_password = request.form.get("confirm_password", "")
-            # Verify Old Password
-            user = database.users.find_one({"_id": record["user_id"]})
-            if not user:
-                flash("User not found.", "error")
-                return redirect(url_for("login"))
-            if not check_password_hash(user["password"], old_password):
-                flash("Old password is incorrect.", "error")
-                return helpers.render_view("resetpasswordlink.html")
+
             # New/Confirm Password Match
             if new_password != confirm_password:
                 flash("New password and confirmation do not match.", "error")

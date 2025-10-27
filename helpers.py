@@ -31,6 +31,11 @@ def send_verification_email(email, username, token):
     """Send verification email. Requires app and mail to be imported."""
     from app import app, mail  # Import here to avoid circular imports
     verify_url = url_for('verify_email', token=token, _external=True)
+
+    if app.config.get("EMAIL_MODE") == "console":
+        print(f"[DEV] Verification link for {email}: {verify_url}")
+        return
+
     if (app.config.get('MAIL_SUPPRESS_SEND', False)
         or not app.config.get('MAIL_USERNAME')
         or not app.config.get('MAIL_PASSWORD')):
@@ -52,6 +57,11 @@ def send_reset_password_email(email, username, token):
     """Send reset password email. Requires app and mail to be imported."""
     from app import app, mail  # Import here to avoid circular imports
     reset_url = url_for('resetpasswordlink', token=token, _external=True)
+
+    if app.config.get("EMAIL_MODE") == "console":
+        print(f"[DEV] Resend link for {email}: {reset_url}")
+        return
+
     if (app.config.get('MAIL_SUPPRESS_SEND', False)
         or not app.config.get('MAIL_USERNAME')
         or not app.config.get('MAIL_PASSWORD')):
