@@ -52,11 +52,11 @@ def generate_matches_pairs(week_date=None):
             user1_id = unmatched_users[i]
             user2_id = unmatched_users[j]
 
-        if not has_been_matched_before(user1_id, user2_id):
-            matched_pairs.append((user1_id, user2_id))
-            used_users.add(user1_id)
-            used_users.add(user2_id)
-            break
+            if not has_been_matched_before(user1_id, user2_id):
+                matched_pairs.append((user1_id, user2_id))
+                used_users.add(user1_id)
+                used_users.add(user2_id)
+                break
 
     #match remaining users
     remaining_users = [user for user in unmatched_users if user not in used_users]
