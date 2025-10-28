@@ -106,7 +106,7 @@ tokens = database.tokens
 routes.register_routes(app)
 
 #start scheduler
-start_scheduler(app)
+#start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
