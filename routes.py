@@ -399,14 +399,45 @@ def register_routes(app):
                 "timestamp": helpers.to_epoch_ms(m.get("timestamp"))
             } for m in recent_messages]
 
+            # Ice-breaker only when room has no messages yet
+            ice_breaker = None
+            if not recent_messages:
+                my_profile = database.profiles.find_one({"user_id": user_id}) or {}
+                ice_breaker = helpers.pick_ice_breaker(
+                    my_profile=my_profile,
+                    other_profile=other_profile
+                )
+
             return render_template(
                 "chat.html",
                 match_id=match_id,
                 other_user=other_user or {"username": "Unknown User"},
                 other_profile=other_profile,
-                messages=recent_view
+                messages=recent_view,
+                ice_breaker=ice_breaker
             )
         except Exception as e:
             print(f"[CHAT ERROR] {e}")
             flash("Invalid match ID.", "error")
             return redirect(url_for("my_matches"))
+
+    @app.route("/api/icebreaker/<match_id>")
+    @helpers.login_required
+    def api_icebreaker(match_id):
+        """Return a random ice-breaker for a given match if the user is part of it."""
+        try:
+            user_id = ObjectId(session["user_id"])
+            match = database.matches_pairs.find_one({"_id": ObjectId(match_id)})
+            if not match:
+                return {"error": "Match not found"}, 404
+            if match["user1_id"] != user_id and match["user2_id"] != user_id:
+                return {"error": "Forbidden"}, 403
+
+            other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
+            other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
+            my_profile = database.profiles.find_one({"user_id": user_id}) or {}
+            prompt = helpers.pick_ice_breaker(my_profile=my_profile, other_profile=other_profile)
+            return {"prompt": prompt}
+        except Exception as e:
+            print(f"[ICEBREAKER API ERROR] {e}")
+            return {"error": "Server error"}, 500

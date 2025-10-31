@@ -3,6 +3,7 @@ import re
 from flask import render_template, render_template_string, redirect, url_for, session
 from flask_mail import Message
 from jinja2 import TemplateNotFound
+import random
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -153,3 +154,32 @@ def cleanup_expired_tokens():
             print(f"[CLEANUP] Removed {result.deleted_count} expired tokens")
     except Exception as e:
         print(f"[CLEANUP ERROR] {e}")
+
+# ---------------------------------------------------------------------
+# Ice-breakers
+# ---------------------------------------------------------------------
+ICE_BREAKERS = [
+    "What’s one class this semester that surprised you (good or bad)?",
+    "If you could only eat at one spot on campus for a month, what is it?",
+    "What’s a hobby you picked up recently or want to try?",
+    "Which campus event should everyone experience at least once?",
+    "What’s your go-to study music or playlist?",
+    "If we had a day off tomorrow, how would you spend it?",
+    "What’s a small win from this week you’re proud of?",
+    "Are you more sunrise coffee or midnight snack, and why?",
+    "What’s a movie or show you always recommend?",
+    "If you could invite any guest speaker to campus, who would it be?",
+]
+
+def pick_ice_breaker(my_profile=None, other_profile=None):
+    """Return a random ice-breaker string.
+
+    Profiles are optional and may be used later for smarter selection.
+    """
+    try:
+        pool = list(ICE_BREAKERS)
+        if not pool:
+            return "What's something fun you did recently?"
+        return random.choice(pool)
+    except Exception:
+        return "What's something fun you did recently?"

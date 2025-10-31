@@ -62,6 +62,12 @@ class TestHelpers(unittest.TestCase):
         """Robustness: if values are not strings, still return something meaningful."""
         self.assertEqual(helpers.get_user_from_data({"user": 123}), "123")
 
+    # pick_ice_breaker -------------------------------------------------------------
+    def test_pick_ice_breaker_returns_string(self):
+        prompt = helpers.pick_ice_breaker()
+        self.assertIsInstance(prompt, str)
+        self.assertTrue(len(prompt) > 0)
+
 
 if __name__ == "__main__":
     # Allow running this file directly: `python tests/test_helpers.py`

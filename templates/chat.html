@@ -33,10 +33,26 @@
           </h5>
         </div>
         <div class="card-body p-0" style="height: 500px; overflow-y: auto;" id="chat-messages">
-          <div class="text-center py-5" id="empty-state">
-            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
-            <h5 class="text-muted">Start the conversation!</h5>
+          <div class="text-center py-4 px-3" id="empty-state">
+            <i class="fas fa-comments fa-2x text-muted mb-2"></i>
+            <h6 class="text-muted mb-3">Start the conversation!</h6>
+            {% if ice_breaker %}
+            <div class="mx-auto" style="max-width:720px;">
+              <div class="alert alert-light border d-flex align-items-start text-start" role="alert" id="icebreaker-card">
+                <div class="me-2"><i class="fas fa-lightbulb text-warning"></i></div>
+                <div>
+                  <div class="fw-semibold mb-1">Ice-breaker idea</div>
+                  <div id="icebreaker-text">{{ ice_breaker }}</div>
+                  <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary me-2" id="btn-shuffle-ice">Shuffle</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-use-ice">Use this</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% else %}
             <p class="text-muted">Send your first message to {{ other_user.username }}.</p>
+            {% endif %}
           </div>
         </div>
         
@@ -160,6 +176,28 @@
           btn.classList.remove('loading');
           btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
         }
+      });
+    }
+
+    // Ice-breaker controls
+    const btnShuffle = document.getElementById('btn-shuffle-ice');
+    const btnUse = document.getElementById('btn-use-ice');
+    const iceText = document.getElementById('icebreaker-text');
+    if (btnShuffle && iceText) {
+      btnShuffle.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`/api/icebreaker/${matchId}`);
+          const data = await res.json();
+          if (data && data.prompt) iceText.textContent = data.prompt;
+        } catch (e) {
+          console.error('Failed to get ice-breaker:', e);
+        }
+      });
+    }
+    if (btnUse && iceText && inputEl) {
+      btnUse.addEventListener('click', () => {
+        inputEl.value = iceText.textContent || '';
+        inputEl.focus();
       });
     }
   });
