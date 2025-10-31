@@ -94,16 +94,21 @@ app.config["MAIL_SUPPRESS_SEND"] = env_bool("MAIL_SUPPRESS_SEND", False)
 # --- Presence (sid -> user/room) for clean disconnect messages
 presence = {}
 mail = Mail(app)
+
 # use redis for message queue (used in the server-side socketio)
 use_redis = env_bool("USE_REDIS", False)
 if use_redis:
-    redis_url = "redis://localhost:6379/0"
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 else:
     redis_url = None
 socketio = SocketIO(app, 
                     async_mode="eventlet",
                     cors_allowed_origins="*",
                     message_queue=redis_url)
+
+
+print("SocketIO async_mode:", socketio.async_mode)
+print("SocketIO message_queue:", redis_url or "(disabled)")
 
 # Import database collections
 users = database.users
