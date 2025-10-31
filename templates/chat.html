@@ -127,7 +127,7 @@
 
 {% block scripts %}
 <script type="text/javascript">
-  const socket = io({ transports: ['polling'], upgrade: false});
+  const socket = io({ transports: ['websocket','polling'], upgrade: false});
 
   let currentRoom = null;
   let leftOnce = false;
