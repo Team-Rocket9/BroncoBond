@@ -107,8 +107,8 @@ socketio = SocketIO(app,
                     message_queue=redis_url)
 
 
-print("SocketIO async_mode:", socketio.async_mode)
-print("SocketIO message_queue:", redis_url or "(disabled)")
+print("SocketIO async_mode:", socketio.async_mode, flush=True)
+print("SocketIO message_queue:", (redis_url or "(disabled)"), flush=True)
 
 # Import database collections
 users = database.users
