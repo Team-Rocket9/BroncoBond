@@ -6,12 +6,10 @@ from jinja2 import TemplateNotFound
 import helpers
 import re
 import secrets
+import database
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from werkzeug.security import generate_password_hash, check_password_hash
-
-# Import database
-import database
 
 # ---------------------------------------------------------------------
 # Routes
