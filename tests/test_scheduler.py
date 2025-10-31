@@ -23,11 +23,23 @@ def test_start_scheduler_adds_friday_job(monkeypatch):
     # Call the scheduler function
     start_scheduler(app)
     
-    # Verify scheduler.add_job() was called once
-    fake_scheduler.add_job.assert_called_once()
+    # Verify scheduler.add_job() was called twice (weekly matching + daily cleanup)
+    assert fake_scheduler.add_job.call_count == 2
     
-    # Extract the call arguments for inspection
-    args, kwargs = fake_scheduler.add_job.call_args
+    # Get all calls to add_job
+    calls = fake_scheduler.add_job.call_args_list
+    
+    # Find the weekly matching job call
+    weekly_job_call = None
+    for call in calls:
+        args, kwargs = call
+        if kwargs.get("id") == "weekly_pair_matches":
+            weekly_job_call = call
+            break
+    
+    # Verify the weekly matching job was added
+    assert weekly_job_call is not None
+    args, kwargs = weekly_job_call
     
     # Verify the function and trigger are passed as positional arguments
     assert args[0] == generate_matches_pairs  # First arg should be the function
