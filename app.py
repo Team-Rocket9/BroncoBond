@@ -10,6 +10,7 @@ from apscheduler.schedulers.base import STATE_RUNNING
 from matching import generate_matches_pairs
 import helpers
 import atexit
+import chat
 
 # ---------------------------------------------------------------------
 # Load environment
@@ -105,8 +106,11 @@ tokens = database.tokens
 # Register routes
 routes.register_routes(app)
 
+# Register socket handlers
+chat.register_socket_handlers(socketio, presence)
+
 #start scheduler
-start_scheduler(app)
+#start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
