@@ -7,7 +7,7 @@ import database
 import routes
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.base import STATE_RUNNING
-from matching import generate_matches_pairs
+from matching import generate_matches_pairs, generate_matches_groups
 import helpers
 import atexit
 import chat
@@ -33,7 +33,7 @@ def start_scheduler(app: Flask):
 
     scheduler = BackgroundScheduler(timezone="America/Los_Angeles")
 
-    # idempotent job registration
+    # Pair matching - every Friday at midnight
     if not scheduler.get_job("weekly_pair_matches"):
         scheduler.add_job(
             generate_matches_pairs,
@@ -42,6 +42,18 @@ def start_scheduler(app: Flask):
             hour=0,
             minute=0,
             id="weekly_pair_matches",
+            replace_existing=True,
+        )
+    
+    # Group matching - every Tuesday at midnight
+    if not scheduler.get_job("weekly_group_matches"):
+        scheduler.add_job(
+            generate_matches_groups,
+            "cron",
+            day_of_week="tue",
+            hour=0,
+            minute=0,
+            id="weekly_group_matches",
             replace_existing=True,
         )
     
@@ -59,7 +71,7 @@ def start_scheduler(app: Flask):
     scheduler.start()
     app._scheduler_started = True
     app._scheduler = scheduler
-    print("Scheduler started — matching pairs every Friday at 12:00 AM PT, cleanup tokens daily at 2:00 AM PT")
+    print("Scheduler started — pair matching every Friday at 12:00 AM PT, group matching every Tuesday at 12:00 AM PT, cleanup tokens daily at 2:00 AM PT")
 
     # shutdown ONCE when process exits
     def _shutdown():
