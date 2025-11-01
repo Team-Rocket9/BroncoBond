@@ -38,7 +38,7 @@
             <h6 class="text-muted mb-3">Start the conversation!</h6>
             {% if ice_breaker %}
             <div class="mx-auto" style="max-width:720px;">
-              <div class="alert alert-light border d-flex align-items-start text-start" role="alert" id="icebreaker-card">
+              <div class="alert alert-light border d-flex align-items-start text-start alert-permanent" role="alert" id="icebreaker-card">
                 <div class="me-2"><i class="fas fa-lightbulb text-warning"></i></div>
                 <div>
                   <div class="fw-semibold mb-1">Ice-breaker idea</div>
@@ -159,7 +159,22 @@
   const getSender = (o) => o.user ?? o.username ?? o.sender ?? "";
   const getText   = (o) => o.msg  ?? o.body     ?? o.text   ?? "";
 
-  const hideEmpty = () => { if (emptyState) emptyState.style.display = 'none'; };
+  // Only hide empty state if there are actual chat messages (not status messages)
+  const hideEmpty = () => { 
+    // Count actual message bubbles, not status messages
+    const actualMessages = chatEl.querySelectorAll('.message-bubble');
+    if (actualMessages.length > 0 && emptyState) {
+      emptyState.style.display = 'none';
+    }
+  };
+  
+  // Show empty state if no actual messages
+  const showEmpty = () => {
+    const actualMessages = chatEl.querySelectorAll('.message-bubble');
+    if (actualMessages.length === 0 && emptyState) {
+      emptyState.style.display = '';
+    }
+  };
 
   document.addEventListener('DOMContentLoaded', () => {
     joinRoom();
@@ -238,7 +253,10 @@
     }
     currentRoom = matchId;
     socket.emit("join", { user: username, room: currentRoom });
-    chatEl.innerHTML = "";
+    // Clear only message elements, not the empty-state div (which contains icebreaker)
+    const messages = chatEl.querySelectorAll('.message');
+    messages.forEach(msg => msg.remove());
+    // Keep empty-state visible until we receive history
   }
 
   function renderMessage(sender, text, when) {
@@ -297,17 +315,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // History
   socket.on("history", (history) => {
-  if (!Array.isArray(history)) return;
-  if (history.length) hideEmpty();
-  history.forEach((m) => {
-    renderMessage(getSender(m), getText(m), getWhen(m));
+    if (!Array.isArray(history)) return;
+    // Filter out status messages (only count actual chat messages)
+    const chatMessages = history.filter(m => (m.kind || "chat") !== "status");
+    
+    // Render actual chat messages
+    if (chatMessages.length) {
+      chatMessages.forEach((m) => {
+        renderMessage(getSender(m), getText(m), getWhen(m));
+      });
+      hideEmpty(); // Hide only after rendering actual messages
+    } else {
+      // No actual messages - ensure empty state is visible (icebreaker)
+      showEmpty();
+    }
+    
+    // Render status messages separately (these don't hide the icebreaker)
+    history.filter(m => (m.kind || "chat") === "status").forEach((m) => {
+      const txt = getText(m);
+      if (txt) {
+        chatEl.insertAdjacentHTML("beforeend",
+          `<div class="text-center py-2"><small class="text-muted"><i>${txt}</i></small></div>`);
+      }
+    });
   });
-});
 
   // New messages
   function onIncoming(data) {
-    hideEmpty();
     renderMessage(getSender(data), getText(data), getWhen(data));
+    hideEmpty(); // Hide after rendering (checks for message bubbles)
   }
   socket.on("chat message", onIncoming);
 
@@ -318,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatEl.insertAdjacentHTML("beforeend",
       `<div class="text-center py-2"><small class="text-muted"><i>${txt}</i></small></div>`);
     chatEl.scrollTop = chatEl.scrollHeight;
+        // The empty state will be hidden automatically when actual chat messages appear
   });
 
   socket.on("error", (data) => {

@@ -3,7 +3,7 @@ from flask import Flask
 
 # Import your start_scheduler from your app file
 from app import start_scheduler
-from matching import generate_matches_pairs
+from matching import generate_matches_pairs, generate_matches_groups
 
 
 def test_start_scheduler_adds_friday_job(monkeypatch):
@@ -23,23 +23,25 @@ def test_start_scheduler_adds_friday_job(monkeypatch):
     # Call the scheduler function
     start_scheduler(app)
     
-    # Verify scheduler.add_job() was called twice (weekly matching + daily cleanup)
-    assert fake_scheduler.add_job.call_count == 2
+    # Verify scheduler.add_job() was called 3 times (pair matching + group matching + daily cleanup)
+    assert fake_scheduler.add_job.call_count == 3
     
     # Get all calls to add_job
     calls = fake_scheduler.add_job.call_args_list
     
-    # Find the weekly matching job call
-    weekly_job_call = None
+    # Find the pair matching job call
+    pair_job_call = None
+    group_job_call = None
     for call in calls:
         args, kwargs = call
         if kwargs.get("id") == "weekly_pair_matches":
-            weekly_job_call = call
-            break
+            pair_job_call = call
+        elif kwargs.get("id") == "weekly_group_matches":
+            group_job_call = call
     
-    # Verify the weekly matching job was added
-    assert weekly_job_call is not None
-    args, kwargs = weekly_job_call
+    # Verify the pair matching job was added
+    assert pair_job_call is not None
+    args, kwargs = pair_job_call
     
     # Verify the function and trigger are passed as positional arguments
     assert args[0] == generate_matches_pairs  # First arg should be the function
@@ -50,6 +52,16 @@ def test_start_scheduler_adds_friday_job(monkeypatch):
     assert kwargs["hour"] == 0
     assert kwargs["minute"] == 0
     assert kwargs["id"] == "weekly_pair_matches"
+    
+    # Verify the group matching job was added
+    assert group_job_call is not None
+    args, kwargs = group_job_call
+    
+    # Verify it's scheduled for Tuesdays at midnight
+    assert kwargs["day_of_week"] == "tue"
+    assert kwargs["hour"] == 0
+    assert kwargs["minute"] == 0
+    assert kwargs["id"] == "weekly_group_matches"
     
     # Verify scheduler.start() was called
     fake_scheduler.start.assert_called_once()

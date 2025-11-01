@@ -349,47 +349,110 @@ def register_routes(app):
     @helpers.login_required
     def my_matches():
         user_id = ObjectId(session["user_id"])
-        user_matches = list(database.matches_pairs.find({
+        
+        # Get pair matches (for backwards compatibility)
+        pair_matches = list(database.matches_pairs.find({
             "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
         }))
-
+        
+        # Get group matches
+        group_matches = list(database.matches_groups.find({
+            "user_ids": user_id
+        }))
+        
         details = []
-        for m in user_matches:
+        
+        # Process pair matches
+        for m in pair_matches:
             other_id = m["user2_id"] if m["user1_id"] == user_id else m["user1_id"]
             other_user = database.users.find_one({"_id": other_id}, {"username": 1, "email": 1})
             other_profile = database.profiles.find_one({"user_id": other_id}) or {}
             details.append({
                 "match_id": str(m["_id"]),
+                "match_type": "pair",
                 "other_user": {"id": str(other_id), "username": other_user.get("username") if other_user else "Student"},
                 "profile": other_profile,
             })
-
+        
+        # Process group matches
+        for m in group_matches:
+            # Get all other users in the group (excluding current user)
+            other_user_ids = [uid for uid in m["user_ids"] if uid != user_id]
+            other_users_info = []
+            for other_id in other_user_ids:
+                other_user = database.users.find_one({"_id": other_id}, {"username": 1, "email": 1})
+                other_profile = database.profiles.find_one({"user_id": other_id}) or {}
+                other_users_info.append({
+                    "id": str(other_id),
+                    "username": other_user.get("username") if other_user else "Student",
+                    "profile": other_profile
+                })
+            details.append({
+                "match_id": str(m["_id"]),
+                "match_type": "group",
+                "group_size": m.get("group_size", len(m["user_ids"])),
+                "other_users": other_users_info,
+            })
+        
         try:
             return render_template("my_matches.html", matches=details)
         except TemplateNotFound:
-            items = "".join(
-                f"<li>{d['other_user']['username']} - "
-                f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>"
-                for d in details
-            )
-            return render_template_string(f"<h1>My Matches</h1><ul>{items or '<li>No matches yet.</li>'}</ul>")
+            items = []
+            for d in details:
+                if d.get("match_type") == "pair":
+                    items.append(f"<li>{d['other_user']['username']} - "
+                               f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>")
+                else:
+                    usernames = ", ".join([u["username"] for u in d.get("other_users", [])])
+                    items.append(f"<li>Group ({d.get('group_size', '?')}): {usernames} - "
+                               f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>")
+            return render_template_string(f"<h1>My Matches</h1><ul>{''.join(items) if items else '<li>No matches yet.</li>'}</ul>")
 
     @app.route("/chat/<match_id>")
     @helpers.login_required
     def chat(match_id):
         user_id = ObjectId(session["user_id"])
         try:
+            # Try to find as a pair match first
             match = database.matches_pairs.find_one({"_id": ObjectId(match_id)})
-            if not match:
-                flash("Match not found.", "error")
-                return redirect(url_for("my_matches"))
-            if match["user1_id"] != user_id and match["user2_id"] != user_id:
-                flash("You don't have access to this chat.", "error")
-                return redirect(url_for("my_matches"))
-
-            other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
-            other_user = database.users.find_one({"_id": other_user_id}, {"username": 1, "email": 1})
-            other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
+            is_group = False
+            
+            if match:
+                # Pair match
+                if match["user1_id"] != user_id and match["user2_id"] != user_id:
+                    flash("You don't have access to this chat.", "error")
+                    return redirect(url_for("my_matches"))
+                
+                other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
+                other_user = database.users.find_one({"_id": other_user_id}, {"username": 1, "email": 1})
+                other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
+                other_users = [{"user": other_user or {"username": "Unknown User"}, "profile": other_profile}]
+            else:
+                # Try to find as a group match
+                match = database.matches_groups.find_one({"_id": ObjectId(match_id)})
+                if not match:
+                    flash("Match not found.", "error")
+                    return redirect(url_for("my_matches"))
+                
+                if user_id not in match["user_ids"]:
+                    flash("You don't have access to this chat.", "error")
+                    return redirect(url_for("my_matches"))
+                
+                is_group = True
+                # Get all other users in the group
+                other_user_ids = [uid for uid in match["user_ids"] if uid != user_id]
+                other_users = []
+                for other_id in other_user_ids:
+                    other_user = database.users.find_one({"_id": other_id}, {"username": 1, "email": 1})
+                    other_profile = database.profiles.find_one({"user_id": other_id}) or {}
+                    other_users.append({
+                        "user": other_user or {"username": "Unknown User"},
+                        "profile": other_profile
+                    })
+                
+                # For group chats, use first other user for display (main header)
+                other_user = other_users[0]["user"] if other_users else {"username": "Group Chat"}
+                other_profile = other_users[0]["profile"] if other_users else {}
 
             recent_messages = list(database.messages.find({"room": match_id}).sort("timestamp", 1).limit(30))
 
@@ -403,16 +466,21 @@ def register_routes(app):
             ice_breaker = None
             if not recent_messages:
                 my_profile = database.profiles.find_one({"user_id": user_id}) or {}
+                # Use first other profile for icebreaker
+                other_profile_for_icebreaker = other_users[0]["profile"] if other_users else {}
                 ice_breaker = helpers.pick_ice_breaker(
                     my_profile=my_profile,
-                    other_profile=other_profile
+                    other_profile=other_profile_for_icebreaker
                 )
 
             return render_template(
                 "chat.html",
                 match_id=match_id,
-                other_user=other_user or {"username": "Unknown User"},
+                match_type="group" if is_group else "pair",
+                other_user=other_user,
                 other_profile=other_profile,
+                other_users=other_users if is_group else None,
+                group_size=match.get("group_size", len(match["user_ids"])) if is_group else None,
                 messages=recent_view,
                 ice_breaker=ice_breaker
             )
