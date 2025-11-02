@@ -348,20 +348,15 @@ def register_routes(app):
     @app.route("/my_matches")
     @helpers.login_required
     def my_matches():
+        """Display paired matches only."""
         user_id = ObjectId(session["user_id"])
         
-        # Get pair matches (for backwards compatibility)
+        # Get pair matches
         pair_matches = list(database.matches_pairs.find({
             "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
         }))
         
-        # Get group matches
-        group_matches = list(database.matches_groups.find({
-            "user_ids": user_id
-        }))
-        
         details = []
-        
         # Process pair matches
         for m in pair_matches:
             other_id = m["user2_id"] if m["user1_id"] == user_id else m["user1_id"]
@@ -374,6 +369,28 @@ def register_routes(app):
                 "profile": other_profile,
             })
         
+        try:
+            return render_template("my_matches.html", matches=details)
+        except TemplateNotFound:
+            items = "".join(
+                f"<li>{d['other_user']['username']} - "
+                f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>"
+                for d in details
+            )
+            return render_template_string(f"<h1>Paired Matches</h1><ul>{items or '<li>No matches yet.</li>'}</ul>")
+
+    @app.route("/my_group_matches")
+    @helpers.login_required
+    def my_group_matches():
+        """Display group matches only."""
+        user_id = ObjectId(session["user_id"])
+        
+        # Get group matches
+        group_matches = list(database.matches_groups.find({
+            "user_ids": user_id
+        }))
+        
+        details = []
         # Process group matches
         for m in group_matches:
             # Get all other users in the group (excluding current user)
@@ -395,18 +412,14 @@ def register_routes(app):
             })
         
         try:
-            return render_template("my_matches.html", matches=details)
+            return render_template("my_group_matches.html", matches=details)
         except TemplateNotFound:
             items = []
             for d in details:
-                if d.get("match_type") == "pair":
-                    items.append(f"<li>{d['other_user']['username']} - "
-                               f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>")
-                else:
-                    usernames = ", ".join([u["username"] for u in d.get("other_users", [])])
-                    items.append(f"<li>Group ({d.get('group_size', '?')}): {usernames} - "
-                               f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>")
-            return render_template_string(f"<h1>My Matches</h1><ul>{''.join(items) if items else '<li>No matches yet.</li>'}</ul>")
+                usernames = ", ".join([u["username"] for u in d.get("other_users", [])])
+                items.append(f"<li>Group ({d.get('group_size', '?')}): {usernames} - "
+                           f"<a href='{url_for('chat', match_id=d['match_id'])}'>Chat</a></li>")
+            return render_template_string(f"<h1>Group Matches</h1><ul>{''.join(items) if items else '<li>No matches yet.</li>'}</ul>")
 
     @app.route("/chat/<match_id>")
     @helpers.login_required

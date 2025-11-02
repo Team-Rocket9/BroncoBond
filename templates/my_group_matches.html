@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Group Matches - BroncoBond{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="h2 text-cpp-green mb-4">
+        <i class="fas fa-users"></i> Group Matches
+      </h1>
+      <p class="text-muted mb-4">Your group matches (3-5 people) from weekly group matching.</p>
+    </div>
+  </div>
+
+  <!-- Group Matches Info -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="alert alert-warning" role="alert">
+        <h6 class="alert-heading">
+          <i class="fas fa-calendar-week"></i> Group Matches
+        </h6>
+        <p class="mb-0">
+          New group matches (3-5 people) are automatically created every Tuesday at midnight. 
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    {% if matches and matches|length > 0 %}
+      {% for m in matches %}
+      <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex align-items-center mb-3">
+              <div class="avatar bg-warning text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">
+                <i class="fas fa-users fa-2x"></i>
+              </div>
+              <div>
+                <h5 class="card-title mb-0">Group ({{ m.group_size }} members)</h5>
+                <p class="text-muted mb-0">
+                  {% for other in m.other_users[:2] %}
+                    {{ other.username }}{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                  {% if m.other_users|length > 2 %} and {{ m.other_users|length - 2 }} more{% endif %}
+                </p>
+              </div>
+            </div>
+            
+            <div class="mb-2">
+              <h6 class="text-cpp-green mb-1">Group Members</h6>
+              {% for other in m.other_users %}
+                <div class="mb-1">
+                  <strong>{{ other.username }}</strong>
+                  {% if other.profile and other.profile.major %}
+                    <span class="text-muted"> - {{ other.profile.major }}</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="card-footer bg-transparent d-flex gap-2">
+            <a href="{{ url_for('chat', match_id=m.match_id) }}" class="btn btn-outline-success w-100">
+              <i class="fas fa-comments"></i> Chat
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="text-center py-5">
+          <i class="fas fa-users-slash fa-3x text-muted mb-3"></i>
+          <h4 class="text-muted">No group matches yet</h4>
+          <p class="text-muted">New group matches are created every Tuesday at midnight.</p>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-warning">
+            <i class="fas fa-home"></i> Go to Dashboard
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

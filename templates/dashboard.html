@@ -10,9 +10,6 @@
                 <h1 class="h2 text-cpp-green">
                     <i class="fas fa-home"></i> Welcome back, {{ user.username }}!
                 </h1>
-                <div class="text-muted">
-                    <i class="fas fa-envelope"></i> {{ user.email }}
-                </div>
             </div>
         </div>
     </div>
@@ -21,7 +18,7 @@
     <!-- Profile Incomplete Alert -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <div class="alert alert-warning alert-dismissible fade show alert-permanent" role="alert">
                 <i class="fas fa-exclamation-triangle"></i>
                 <strong>Complete Your Profile!</strong> To start finding matches, you need to complete your profile first.
                 <a href="{{ url_for('profile') }}" class="btn btn-warning btn-sm ms-2">
@@ -38,14 +35,14 @@
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
                     <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
-                        <i class="fas fa-heart fa-2x"></i>
+                        <i class="bi bi-people-fill" style="font-size: 2rem;"></i>
                     </div>
-                    <h5 class="card-title">My Matches</h5>
+                    <h5 class="card-title">Paired Matches</h5>
                     <p class="card-text text-muted">
-                        View and chat with your current matches from weekly matching.
+                        View your one-on-one matches and start chatting.
                     </p>
                     <a href="{{ url_for('my_matches') }}" class="btn btn-success">
-                        <i class="fas fa-heart"></i> View Matches
+                        <i class="fa fa-comments" aria-hidden="true"></i> Open Chat
                     </a>
                 </div>
             </div>
@@ -55,14 +52,14 @@
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
                     <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
-                        <i class="fas fa-calendar-week fa-2x"></i>
+                        <i class="fas fa-users fa-2x"></i>
                     </div>
-                    <h5 class="card-title">Weekly Matches</h5>
+                    <h5 class="card-title">Group Matches</h5>
                     <p class="card-text text-muted">
-                        New matches are automatically created every Friday at midnight.
+                        View your group matches and start making firends.
                     </p>
-                    <a href="{{ url_for('my_matches') }}" class="btn btn-warning">
-                        <i class="fas fa-calendar-week"></i> Check Matches
+                    <a href="{{ url_for('my_group_matches') }}" class="btn btn-warning">
+                        <i class="fa fa-comments" aria-hidden="true"></i> Open Chat
                     </a>
                 </div>
             </div>
