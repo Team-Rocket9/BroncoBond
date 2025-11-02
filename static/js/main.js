@@ -230,20 +230,28 @@ function addMatchTypeIndicators() {
 }
 
 function addNextMatchingCountdown() {
-  // Calculate next Friday at midnight
+  // Calculate next Friday (paired matches) and next Tuesday (group matches)
   const now = new Date();
-  const nextFriday = new Date(now);
   
-  // Find next Friday
+  // Calculate next Friday
+  const nextFriday = new Date(now);
   const daysUntilFriday = (5 - now.getDay() + 7) % 7;
   if (daysUntilFriday === 0 && now.getHours() >= 0) {
-    // If it's Friday and past midnight, get next Friday
     nextFriday.setDate(now.getDate() + 7);
   } else {
     nextFriday.setDate(now.getDate() + daysUntilFriday);
   }
-  
   nextFriday.setHours(0, 0, 0, 0);
+  
+  // Calculate next Tuesday
+  const nextTuesday = new Date(now);
+  const daysUntilTuesday = (2 - now.getDay() + 7) % 7;
+  if (daysUntilTuesday === 0 && now.getHours() >= 0) {
+    nextTuesday.setDate(now.getDate() + 7);
+  } else {
+    nextTuesday.setDate(now.getDate() + daysUntilTuesday);
+  }
+  nextTuesday.setHours(0, 0, 0, 0);
   
   // Add countdown display
   const countdownElement = document.createElement('div');
@@ -253,7 +261,8 @@ function addNextMatchingCountdown() {
       <i class="fas fa-calendar-week"></i> Next Weekly Matching
     </h6>
     <p class="mb-0">
-      New matches will be created on <strong>${nextFriday.toLocaleDateString()}</strong> at midnight.
+      <strong>Paired matches</strong> will be created on <strong>${nextFriday.toLocaleDateString()}</strong> (Friday) at midnight.<br>
+      <strong>Group matches</strong> will be created on <strong>${nextTuesday.toLocaleDateString()}</strong> (Tuesday) at midnight.
     </p>
   `;
   

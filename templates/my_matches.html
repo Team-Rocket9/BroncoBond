@@ -1,27 +1,26 @@
 {% extends "base.html" %}
-{% block title %}My Matches - BroncoBond{% endblock %}
+{% block title %}Paired Matches - BroncoBond{% endblock %}
 
 {% block content %}
 <div class="container py-4">
   <div class="row">
     <div class="col-12">
       <h1 class="h2 text-cpp-green mb-4">
-        <i class="fas fa-heart"></i> My Matches
+        <i class="fas fa-heart"></i> Paired Matches
       </h1>
-      <p class="text-muted mb-4">Your connections from our weekly matching system.</p>
+      <p class="text-muted mb-4">Your one-on-one matches from weekly pairing.</p>
     </div>
   </div>
 
-  <!-- Weekly Matching Info -->
+  <!-- Paired Matches Info -->
   <div class="row mb-4">
     <div class="col-12">
       <div class="alert alert-success" role="alert">
         <h6 class="alert-heading">
-          <i class="fas fa-calendar-week"></i> Weekly Matches
+          <i class="fas fa-heart"></i> Paired Matches
         </h6>
         <p class="mb-0">
-          New matches are automatically created every Friday at midnight. 
-          Check back weekly to see your new potential friends!
+          New paired matches are automatically created every Friday at midnight. 
         </p>
       </div>
     </div>
@@ -91,8 +90,8 @@
       <div class="col-12">
         <div class="text-center py-5">
           <i class="fas fa-heart-broken fa-3x text-muted mb-3"></i>
-          <h4 class="text-muted">No matches yet</h4>
-          <p class="text-muted">New matches are automatically created every Friday at midnight.</p>
+          <h4 class="text-muted">No paired matches yet</h4>
+          <p class="text-muted">New paired matches are created every Friday at midnight.</p>
           <a href="{{ url_for('dashboard') }}" class="btn btn-success">
             <i class="fas fa-home"></i> Go to Dashboard
           </a>
