@@ -9,6 +9,9 @@
         <i class="fas fa-users"></i> Group Matches
       </h1>
       <p class="text-muted mb-4">Your group matches (3-5 people) from weekly group matching.</p>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary mb-4">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+      </a>
     </div>
   </div>
 
@@ -30,7 +33,9 @@
     {% if matches and matches|length > 0 %}
       {% for m in matches %}
       <div class="col-lg-4 col-md-6 mb-4">
-        <div class="card h-100 shadow-sm">
+        <div class="card h-100 shadow-sm position-relative"
+             data-match-card
+             data-match-is-new="{{ 'true' if m.is_new else 'false' }}">
           <div class="card-body">
             <div class="d-flex align-items-center mb-3">
               <div class="avatar bg-warning text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width:60px;height:60px;">

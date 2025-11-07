@@ -215,17 +215,21 @@ function initializeWeeklyMatchingFeatures() {
 }
 
 function addMatchTypeIndicators() {
-  // Add weekly match indicators to all match cards
-  const matchCards = document.querySelectorAll('.card');
+  // Add match indicators (New or Weekly) based on data attributes
+  const matchCards = document.querySelectorAll('[data-match-card]');
   matchCards.forEach(card => {
-    if (card.querySelector('.btn[href*="chat/"]')) {
-      // This is a match card
-      const indicator = document.createElement('span');
-      indicator.className = 'match-type-indicator match-type-weekly';
-      indicator.textContent = 'Weekly';
-      card.style.position = 'relative';
-      card.appendChild(indicator);
+    if (card.querySelector('.match-type-indicator')) return;
+
+    const isNew = (card.dataset.matchIsNew || '').toLowerCase() === 'true';
+    const indicator = document.createElement('span');
+    indicator.className = `match-type-indicator ${isNew ? 'match-type-new' : 'match-type-weekly'}`;
+    indicator.textContent = isNew ? 'New' : 'Weekly';
+
+    if (!card.classList.contains('position-relative')) {
+      card.classList.add('position-relative');
     }
+
+    card.appendChild(indicator);
   });
 }
 
