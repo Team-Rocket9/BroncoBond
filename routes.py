@@ -10,6 +10,7 @@ import database
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from werkzeug.security import generate_password_hash, check_password_hash
+from matching import get_week_id
 
 # ---------------------------------------------------------------------
 # Routes
@@ -37,11 +38,23 @@ def register_routes(app):
                 flash(password_error, 'error')
                 return helpers.render_view('signup.html')
 
-            # uniqueness
-            if database.users.find_one({'email': {'$regex': f'^{re.escape(email)}$', '$options': 'i'}}):
+            # Allow users whose account exists but is not verified yet to retry signup.
+            existing_user = database.users.find_one({
+                'email': {'$regex': f'^{re.escape(email)}$', '$options': 'i'}
+            })
+
+            if existing_user and existing_user.get('verified'):
                 flash('An account with this email already exists.', 'error')
                 return helpers.render_view('signup.html')
-            if database.users.find_one({'username': {'$regex': f'^{re.escape(username)}$', '$options': 'i'}}):
+
+            # Ensure username is unique (excluding an existing unverified record for this email)
+            username_query = {
+                'username': {'$regex': f'^{re.escape(username)}$', '$options': 'i'}
+            }
+            if existing_user:
+                username_query['_id'] = {'$ne': existing_user['_id']}
+
+            if database.users.find_one(username_query):
                 flash('Username already taken. Please choose another.', 'error')
                 return helpers.render_view('signup.html')
 
@@ -49,17 +62,36 @@ def register_routes(app):
             expires = datetime.now(timezone.utc) + timedelta(hours=24)
 
             try:
-                user_id = database.users.insert_one({
-                    'email': email,
-                    'username': username,
-                    'password': generate_password_hash(password),
-                    'verified': False,
-                    'verification_token': token,
-                    'verification_expires_at': expires,
-                    'created_at': datetime.now(timezone.utc)
-                }).inserted_id
+                if existing_user:
+                    database.users.update_one(
+                        {'_id': existing_user['_id']},
+                        {
+                            '$set': {
+                                'username': username,
+                                'password': generate_password_hash(password),
+                                'verified': False,
+                                'verification_token': token,
+                                'verification_expires_at': expires,
+                                'updated_at': datetime.now(timezone.utc)
+                            },
+                            '$unset': {
+                                'verified_at': ''
+                            }
+                        }
+                    )
+                    user_id = existing_user['_id']
+                else:
+                    user_id = database.users.insert_one({
+                        'email': email,
+                        'username': username,
+                        'password': generate_password_hash(password),
+                        'verified': False,
+                        'verification_token': token,
+                        'verification_expires_at': expires,
+                        'created_at': datetime.now(timezone.utc)
+                    }).inserted_id
             except Exception as e:
-                print("[SIGNUP] insert error:", repr(e))
+                print("[SIGNUP] insert/update error:", repr(e))
                 flash('Signup failed while saving to the database. Please try again.', 'error')
                 return helpers.render_view('signup.html'), 500
 
@@ -355,6 +387,7 @@ def register_routes(app):
         pair_matches = list(database.matches_pairs.find({
             "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
         }))
+        current_week_id = get_week_id()
         
         details = []
         # Process pair matches
@@ -362,11 +395,16 @@ def register_routes(app):
             other_id = m["user2_id"] if m["user1_id"] == user_id else m["user1_id"]
             other_user = database.users.find_one({"_id": other_id}, {"username": 1, "email": 1})
             other_profile = database.profiles.find_one({"user_id": other_id}) or {}
+            week_id = m.get("week_id")
+            created_at = m.get("created_at")
             details.append({
                 "match_id": str(m["_id"]),
                 "match_type": "pair",
                 "other_user": {"id": str(other_id), "username": other_user.get("username") if other_user else "Student"},
                 "profile": other_profile,
+                "week_id": week_id,
+                "created_at": created_at.isoformat() if isinstance(created_at, datetime) else created_at,
+                "is_new": bool(week_id and week_id == current_week_id),
             })
         
         try:
@@ -389,6 +427,7 @@ def register_routes(app):
         group_matches = list(database.matches_groups.find({
             "user_ids": user_id
         }))
+        current_week_id = get_week_id()
         
         details = []
         # Process group matches
@@ -404,11 +443,16 @@ def register_routes(app):
                     "username": other_user.get("username") if other_user else "Student",
                     "profile": other_profile
                 })
+            week_id = m.get("week_id")
+            created_at = m.get("created_at")
             details.append({
                 "match_id": str(m["_id"]),
                 "match_type": "group",
                 "group_size": m.get("group_size", len(m["user_ids"])),
                 "other_users": other_users_info,
+                "week_id": week_id,
+                "created_at": created_at.isoformat() if isinstance(created_at, datetime) else created_at,
+                "is_new": bool(week_id and week_id == current_week_id),
             })
         
         try:

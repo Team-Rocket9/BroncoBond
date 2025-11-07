@@ -635,6 +635,12 @@ footer {
     color: white;
 }
 
+.match-type-new {
+    background: var(--danger-color);
+    color: white;
+    box-shadow: 0 4px 12px rgba(211, 47, 47, 0.25);
+}
+
 /* Enhanced Alert Styles */
 .alert-weekly {
     background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%);
