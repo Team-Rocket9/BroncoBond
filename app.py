@@ -136,7 +136,7 @@ routes.register_routes(app)
 chat.register_socket_handlers(socketio, presence)
 
 #start scheduler
-#start_scheduler(app)
+start_scheduler(app)
 
 # ---------------------------------------------------------------------
 # Entry
