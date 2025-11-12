@@ -6,6 +6,7 @@ from jinja2 import TemplateNotFound
 import helpers
 import re
 import secrets
+import random
 import database
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
@@ -552,14 +553,38 @@ def register_routes(app):
         """Return a random ice-breaker for a given match if the user is part of it."""
         try:
             user_id = ObjectId(session["user_id"])
+            
+            # Try to find as a pair match first
             match = database.matches_pairs.find_one({"_id": ObjectId(match_id)})
-            if not match:
-                return {"error": "Match not found"}, 404
-            if match["user1_id"] != user_id and match["user2_id"] != user_id:
-                return {"error": "Forbidden"}, 403
-
-            other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
-            other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
+            is_group = False
+            
+            if match:
+                # Pair match
+                if match["user1_id"] != user_id and match["user2_id"] != user_id:
+                    return {"error": "Forbidden"}, 403
+                
+                other_user_id = match["user2_id"] if match["user1_id"] == user_id else match["user1_id"]
+                other_profile = database.profiles.find_one({"user_id": other_user_id}) or {}
+            else:
+                # Try to find as a group match
+                match = database.matches_groups.find_one({"_id": ObjectId(match_id)})
+                if not match:
+                    return {"error": "Match not found"}, 404
+                
+                if user_id not in match["user_ids"]:
+                    return {"error": "Forbidden"}, 403
+                
+                is_group = True
+                # Get all other users in the group
+                other_user_ids = [uid for uid in match["user_ids"] if uid != user_id]
+                
+                # For group matches, pick a random other member's profile for the icebreaker
+                if other_user_ids:
+                    selected_other_id = random.choice(other_user_ids)
+                    other_profile = database.profiles.find_one({"user_id": selected_other_id}) or {}
+                else:
+                    other_profile = {}
+            
             my_profile = database.profiles.find_one({"user_id": user_id}) or {}
             prompt = helpers.pick_ice_breaker(my_profile=my_profile, other_profile=other_profile)
             return {"prompt": prompt}
