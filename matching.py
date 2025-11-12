@@ -139,24 +139,105 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
     matched_groups = []
     used_users = set()
     
-    # Strategy: Try to create groups of preferred_size first, then adjust
-    preferred_size = max_group_size  # Prefer groups of 5
+    # Calculate optimal group distribution based on total users
+    total_users = len(unmatched_users)
     
-    while len(unmatched_users) - len(used_users) >= min_group_size:
+    # Calculate how many groups we should create and their sizes
+    def calculate_group_sizes(total, min_size, max_size):
+        """Calculate optimal group size distribution to minimize leftover users."""
+        if total < min_size:
+            return []
+        
+        # Strategy: Try to distribute users as evenly as possible
+        # Calculate ideal number of groups (aim for groups between min and max)
+        ideal_group_size = (min_size + max_size) // 2  # Target around 4
+        num_groups = max(1, total // ideal_group_size)
+        
+        # Adjust number of groups to ensure all groups are within bounds
+        # Minimum number of groups needed
+        min_groups = (total + max_size - 1) // max_size  # At least this many
+        # Maximum number of groups possible
+        max_groups = total // min_size  # At most this many
+        
+        # Choose number of groups within bounds
+        num_groups = max(min_groups, min(num_groups, max_groups))
+        
+        # Calculate base size per group
+        base_size = total // num_groups
+        remainder = total % num_groups
+        
+        sizes = []
+        # Distribute users evenly
+        for i in range(num_groups):
+            size = base_size + (1 if i < remainder else 0)
+            # Ensure size is within bounds
+            if size < min_size:
+                # If a group would be too small, we need fewer groups
+                return calculate_group_sizes_fallback(total, min_size, max_size)
+            if size > max_size:
+                # If a group would be too large, cap it and redistribute
+                size = max_size
+            sizes.append(size)
+        
+        # Verify all users are accounted for
+        total_assigned = sum(sizes)
+        if total_assigned < total:
+            # Add remaining users to groups that aren't at max
+            remaining = total - total_assigned
+            for i in range(remaining):
+                if i < len(sizes) and sizes[i] < max_size:
+                    sizes[i] += 1
+                else:
+                    # If all groups are at max, add to first group (allow 6)
+                    sizes[0] += 1
+        
+        return sizes
+    
+    def calculate_group_sizes_fallback(total, min_size, max_size):
+        """Fallback: create as many max-size groups as possible, then handle remainder."""
+        sizes = []
+        num_full_groups = total // max_size
+        remainder = total % max_size
+        
+        # Add full groups
+        sizes.extend([max_size] * num_full_groups)
+        
+        # Handle remainder
+        if remainder > 0:
+            if remainder >= min_size:
+                sizes.append(remainder)
+            else:
+                # Distribute remainder to existing groups
+                # Add 1 to each group until remainder is gone
+                for i in range(remainder):
+                    if i < len(sizes):
+                        sizes[i] += 1
+                    else:
+                        # If we have more remainder than groups, create a small group
+                        sizes.append(min_size)
+        
+        return sizes
+    
+    # Get optimal group sizes
+    target_sizes = calculate_group_sizes(total_users, min_group_size, max_group_size)
+    
+    # Create groups with calculated sizes
+    for target_size in target_sizes:
         available = [u for u in unmatched_users if u not in used_users]
         
         if len(available) < min_group_size:
             break
         
-        # Determine target group size based on remaining users
-        remaining = len(available)
-        if remaining >= preferred_size:
-            target_size = preferred_size
-        elif remaining >= min_group_size:
-            # Use all remaining if they fit in max size
-            target_size = min(remaining, max_group_size)
-        else:
+        # Adjust target_size if we don't have enough users
+        if len(available) < target_size:
+            target_size = len(available)
+        
+        # Ensure target_size is within bounds
+        if target_size < min_group_size:
+            # Not enough for a valid group, try to add to existing groups
             break
+        if target_size > max_group_size:
+            target_size = max_group_size
         
         # Try to form a group that hasn't been matched before
         best_group = None
@@ -187,51 +268,107 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
             else:
                 best_group = sorted(available[:min(len(available), max_group_size)])
         
-        matched_groups.append(best_group)
-        used_users.update(best_group)
+        # Always add the group if we have users (even if below min_group_size)
+        # We'll handle remaining users later to ensure no one is left out
+        if len(best_group) >= 2:  # At least 2 users needed for a group
+            matched_groups.append(best_group)
+            used_users.update(best_group)
+        else:
+            # If we can't form even a 2-person group, break to handle remaining users
+            break
     
-    # Handle remaining users (less than min_group_size)
+    # Handle remaining users - CRITICAL: Ensure NO user is left unmatched
+    # Strategy: Distribute to existing groups (never create groups < 3 members)
     remaining_users = [u for u in unmatched_users if u not in used_users]
     
     if len(remaining_users) > 0:
-        # Try to distribute remaining users into existing groups
-        # or create one last smaller group if we have at least 2 users
-        if len(remaining_users) >= 2:
-            # Check if we can add them to existing groups
-            for user_id in remaining_users[:]:
+        # Distribute each remaining user to existing groups
+        for user_id in remaining_users[:]:  # Iterate over copy to safely modify
+            if len(matched_groups) == 0:
+                # No groups exist - this shouldn't happen if we have >= min_group_size users
+                raise ValueError(f"Cannot distribute users: no groups exist")
+            
+            added = False
+            
+            # Strategy 1: Try to add to groups that are below max_group_size
+            for group in matched_groups:
+                if len(group) < max_group_size and user_id not in group:
+                    group.append(user_id)
+                    group.sort()  # Keep sorted
+                    used_users.add(user_id)
+                    remaining_users.remove(user_id)
+                    added = True
+                    break
+            
+            # Strategy 2: If all groups are at max_group_size, find the group with fewest members
+            if not added:
+                # Find the group with the minimum size
+                min_size = min(len(group) for group in matched_groups)
                 for group in matched_groups:
-                    if len(group) < max_group_size and user_id not in group:
+                    if len(group) == min_size and user_id not in group:
                         group.append(user_id)
+                        group.sort()  # Keep sorted
                         used_users.add(user_id)
                         remaining_users.remove(user_id)
+                        print(f"[INFO] Added user to group with {min_size} members (group now has {len(group)} members)")
+                        added = True
                         break
             
-            # If there are still remaining users, create a smaller group
-            if len(remaining_users) >= 2:
-                # Create a smaller group (2 users is below min, but better than leaving them out)
-                matched_groups.append(sorted(remaining_users))
-        elif len(matched_groups) > 0:
-            # Add single user to an existing group if possible
-            remaining_user = remaining_users[0]
-            for group in matched_groups:
-                if len(group) < max_group_size:
-                    group.append(remaining_user)
-                    group.sort()  # Keep sorted
-                    break
+            # Strategy 3: If still not added (shouldn't happen), add to first group
+            if not added:
+                # This should only happen if user is already in all groups (impossible)
+                matched_groups[0].append(user_id)
+                matched_groups[0].sort()  # Keep sorted
+                used_users.add(user_id)
+                remaining_users.remove(user_id)
+                print(f"[WARNING] Added user to first group (group now has {len(matched_groups[0])} members)")
+    
+    # Final verification: Ensure ALL users are matched
+    final_unmatched = [u for u in unmatched_users if u not in used_users]
+    if len(final_unmatched) > 0:
+        # Emergency fallback: Add any remaining users to existing groups
+        print(f"[ERROR] Found {len(final_unmatched)} unmatched users, adding to existing groups...")
+        for user_id in final_unmatched:
+            if len(matched_groups) > 0:
+                # Find group with fewest members
+                min_size = min(len(group) for group in matched_groups)
+                for group in matched_groups:
+                    if len(group) == min_size:
+                        group.append(user_id)
+                        group.sort()
+                        used_users.add(user_id)
+                        break
+            else:
+                # This should never happen - we need at least min_group_size users to start
+                raise ValueError(f"Cannot match {len(final_unmatched)} user(s): no groups exist and cannot create groups with < {min_group_size} members")
+    
+    # Final check: Verify all users are in groups
+    all_users_in_groups = len(used_users) == len(unmatched_users)
+    if not all_users_in_groups:
+        unmatched_count = len(unmatched_users) - len(used_users)
+        print(f"[ERROR] {unmatched_count} user(s) not assigned to any group!")
+        # This should never happen with the new logic, but log it if it does
     
     # Create match documents
     match_docs = []
     for group in matched_groups:
-        if len(group) >= 2:  # Only save groups with at least 2 members
+        # Only save groups with at least min_group_size members (3)
+        # Remaining users are distributed to existing groups, not new small groups
+        if len(group) >= min_group_size:
             match_docs.append({
                 'week_id': week_id,
                 'user_ids': sorted(group),  # Always store sorted
                 'group_size': len(group),
                 'created_at': datetime.now(timezone.utc)
             })
+        else:
+            # This shouldn't happen with the new logic, but log it if it does
+            print(f"[WARNING] Skipping group with {len(group)} members (below minimum of {min_group_size})")
     
     if match_docs:
         database.matches_groups.insert_many(match_docs)
+        print(f"[SUCCESS] Created {len(match_docs)} groups, all {len(unmatched_users)} users matched")
         return len(match_docs)
     
-    return 0
+    # This should never happen, but handle it just in case
+    raise ValueError("Failed to create any groups - this should not happen")
