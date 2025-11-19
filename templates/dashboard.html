@@ -13,14 +13,15 @@
             </div>
         </div>
     </div>
-    
+
     {% if not profile %}
     <!-- Profile Incomplete Alert -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="alert alert-warning alert-dismissible fade show alert-permanent" role="alert">
                 <i class="fas fa-exclamation-triangle"></i>
-                <strong>Complete Your Profile!</strong> To start finding matches, you need to complete your profile first.
+                <strong>Complete Your Profile!</strong> To start finding matches, you need to complete your profile
+                first.
                 <a href="{{ url_for('profile') }}" class="btn btn-warning btn-sm ms-2">
                     <i class="fas fa-edit"></i> Complete Profile
                 </a>
@@ -28,13 +29,14 @@
         </div>
     </div>
     {% endif %}
-    
+
     <!-- Quick Actions -->
     <div class="row g-4 mb-5 justify-content-center">
         <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
-                    <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                    <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                        style="width: 80px; height: 80px;">
                         <i class="bi bi-people-fill" style="font-size: 2rem;"></i>
                     </div>
                     <h5 class="card-title">Paired Matches</h5>
@@ -47,16 +49,17 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
-                    <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                    <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                        style="width: 80px; height: 80px;">
                         <i class="fas fa-users fa-2x"></i>
                     </div>
                     <h5 class="card-title">Group Matches</h5>
                     <p class="card-text text-muted">
-                        View your group matches and start making firends.
+                        View your group matches and start making friends.
                     </p>
                     <a href="{{ url_for('my_group_matches') }}" class="btn btn-warning">
                         <i class="fa fa-comments" aria-hidden="true"></i> Open Chat
@@ -64,11 +67,12 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body text-center p-4">
-                    <div class="feature-icon bg-info text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                    <div class="feature-icon bg-info text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                        style="width: 80px; height: 80px;">
                         <i class="fas fa-user-edit fa-2x"></i>
                     </div>
                     <h5 class="card-title">Edit Profile</h5>
@@ -82,7 +86,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Profile Summary -->
     {% if profile %}
     <div class="row">
@@ -99,29 +103,30 @@
                             <h6 class="text-cpp-green">Basic Info</h6>
                             <p><strong>Major:</strong> {{ profile.major or 'Not specified' }}</p>
                             <p><strong>Year:</strong> {{ profile.year or 'Not specified' }}</p>
-                            <p><strong>Cultural Background:</strong> {{ profile.cultural_background or 'Not specified' }}</p>
+                            <p><strong>Cultural Background:</strong> {{ profile.cultural_background or 'Not specified'
+                                }}</p>
                         </div>
                         <div class="col-md-6">
                             <h6 class="text-cpp-green">Interests</h6>
                             {% if profile.interests %}
-                                {% for interest in profile.interests %}
-                                    <span class="badge bg-secondary me-1">{{ interest }}</span>
-                                {% endfor %}
+                            {% for interest in profile.interests %}
+                            <span class="badge bg-secondary me-1">{{ interest }}</span>
+                            {% endfor %}
                             {% else %}
-                                <p class="text-muted">No interests specified</p>
+                            <p class="text-muted">No interests specified</p>
                             {% endif %}
-                            
+
                             <h6 class="text-cpp-green mt-3">Hobbies</h6>
                             {% if profile.hobbies %}
-                                {% for hobby in profile.hobbies %}
-                                    <span class="badge bg-info me-1">{{ hobby }}</span>
-                                {% endfor %}
+                            {% for hobby in profile.hobbies %}
+                            <span class="badge bg-info me-1">{{ hobby }}</span>
+                            {% endfor %}
                             {% else %}
-                                <p class="text-muted">No hobbies specified</p>
+                            <p class="text-muted">No hobbies specified</p>
                             {% endif %}
                         </div>
                     </div>
-                    
+
                     {% if profile.bio %}
                     <div class="mt-3">
                         <h6 class="text-cpp-green">Bio</h6>
