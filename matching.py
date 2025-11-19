@@ -3,8 +3,8 @@ import random
 from datetime import datetime, timezone
 
 def get_users():
-    """Get all users from the database"""
-    return [user['_id'] for user in database.users.find({}, {'_id': 1})]
+    """Get all verified users from the database"""
+    return [user['_id'] for user in database.users.find({'verified': True}, {'_id': 1})]
 
 def get_week_id(date=None):
     if date is None:
@@ -88,14 +88,7 @@ def generate_matches_pairs(week_date=None):
 
 
 def has_been_in_group_before(user_ids):
-    """Check if this exact combination of users has been in a group before.
-    
-    Args:
-        user_ids: List of user IDs (should be 3-5 users)
-    
-    Returns:
-        True if this exact group combination exists, False otherwise
-    """
+    """Check if this exact combination of users has been in a group before."""
     if len(user_ids) < 2:
         return False
     
@@ -111,16 +104,7 @@ def has_been_in_group_before(user_ids):
 
 
 def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
-    """Generate group matches (3-5 people per group) for all users.
-    
-    Args:
-        week_date: Optional datetime for the week (defaults to current week)
-        min_group_size: Minimum users per group (default 3)
-        max_group_size: Maximum users per group (default 5)
-    
-    Returns:
-        Number of groups created
-    """
+    """Generate group matches (3-5 people per group) for all users."""
     week_id = get_week_id(week_date)
     
     # Check if matches for week already exist
@@ -154,12 +138,9 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
         num_groups = max(1, total // ideal_group_size)
         
         # Adjust number of groups to ensure all groups are within bounds
-        # Minimum number of groups needed
-        min_groups = (total + max_size - 1) // max_size  # At least this many
-        # Maximum number of groups possible
-        max_groups = total // min_size  # At most this many
+        min_groups = (total + max_size - 1) // max_size
+        max_groups = total // min_size
         
-        # Choose number of groups within bounds
         num_groups = max(min_groups, min(num_groups, max_groups))
         
         # Calculate base size per group
@@ -172,10 +153,8 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
             size = base_size + (1 if i < remainder else 0)
             # Ensure size is within bounds
             if size < min_size:
-                # If a group would be too small, we need fewer groups
                 return calculate_group_sizes_fallback(total, min_size, max_size)
             if size > max_size:
-                # If a group would be too large, cap it and redistribute
                 size = max_size
             sizes.append(size)
         
@@ -188,7 +167,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
                 if i < len(sizes) and sizes[i] < max_size:
                     sizes[i] += 1
                 else:
-                    # If all groups are at max, add to first group (allow 6)
                     sizes[0] += 1
         
         return sizes
@@ -208,12 +186,10 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
                 sizes.append(remainder)
             else:
                 # Distribute remainder to existing groups
-                # Add 1 to each group until remainder is gone
                 for i in range(remainder):
                     if i < len(sizes):
                         sizes[i] += 1
                     else:
-                        # If we have more remainder than groups, create a small group
                         sizes.append(min_size)
         
         return sizes
@@ -234,7 +210,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
         
         # Ensure target_size is within bounds
         if target_size < min_group_size:
-            # Not enough for a valid group, try to add to existing groups
             break
         if target_size > max_group_size:
             target_size = max_group_size
@@ -285,7 +260,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
         # Distribute each remaining user to existing groups
         for user_id in remaining_users[:]:  # Iterate over copy to safely modify
             if len(matched_groups) == 0:
-                # No groups exist - this shouldn't happen if we have >= min_group_size users
                 raise ValueError(f"Cannot distribute users: no groups exist")
             
             added = False
@@ -316,7 +290,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
             
             # Strategy 3: If still not added (shouldn't happen), add to first group
             if not added:
-                # This should only happen if user is already in all groups (impossible)
                 matched_groups[0].append(user_id)
                 matched_groups[0].sort()  # Keep sorted
                 used_users.add(user_id)
@@ -339,7 +312,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
                         used_users.add(user_id)
                         break
             else:
-                # This should never happen - we need at least min_group_size users to start
                 raise ValueError(f"Cannot match {len(final_unmatched)} user(s): no groups exist and cannot create groups with < {min_group_size} members")
     
     # Final check: Verify all users are in groups
@@ -347,7 +319,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
     if not all_users_in_groups:
         unmatched_count = len(unmatched_users) - len(used_users)
         print(f"[ERROR] {unmatched_count} user(s) not assigned to any group!")
-        # This should never happen with the new logic, but log it if it does
     
     # Create match documents
     match_docs = []
@@ -362,7 +333,6 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
                 'created_at': datetime.now(timezone.utc)
             })
         else:
-            # This shouldn't happen with the new logic, but log it if it does
             print(f"[WARNING] Skipping group with {len(group)} members (below minimum of {min_group_size})")
     
     if match_docs:
@@ -371,4 +341,4 @@ def generate_matches_groups(week_date=None, min_group_size=3, max_group_size=5):
         return len(match_docs)
     
     # This should never happen, but handle it just in case
-    raise ValueError("Failed to create any groups - this should not happen")
+    raise ValueError("Failed to create any groups")
