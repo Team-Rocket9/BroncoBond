@@ -65,12 +65,22 @@ def generate_matches_pairs(week_date=None):
 
     #handle odd case
     if len(remaining_users) % 2 != 0:
-        counter = database.get_next_counter("match_counter", len(users))
-        other_matching_user = database.users.find().skip(counter).limit(1)[0]
-        other_matching_user_id = other_matching_user['_id']
-
         left_user_id = remaining_users[len(remaining_users)-1]
-
+        
+        # Use counter to select which user gets the extra match
+        # Counter rotates through ALL users (not just unmatched ones)
+        counter = database.get_next_counter("match_counter", len(users))
+        
+        # Get the user at the counter position from the full users list
+        # This ensures fair rotation: each week a different user gets the extra match
+        other_matching_user_id = users[counter]
+        
+        # If the selected user is the same as left_user, skip to next user
+        if other_matching_user_id == left_user_id:
+            other_matching_user_id = users[(counter + 1) % len(users)]
+        
+        # Create the match (even if they've been matched before, to ensure everyone gets matched)
+        # The counter rotation ensures fairness over time
         matched_pairs.append((other_matching_user_id, left_user_id))
     
     match_doc = []
